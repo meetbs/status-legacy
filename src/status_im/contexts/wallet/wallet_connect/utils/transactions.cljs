@@ -114,35 +114,36 @@
       (dissoc :gasLimit)
       (tx->eip1559-tx suggested-fees tx-priority)))
 
+(defn transaction-estimations
+  [chain-id]
+  (promesa/let [suggested-fees (rpc/wallet-get-suggested-fees chain-id)
+                estimated-time (->> suggested-fees
+                                    :maxPriorityFeePerGas
+                                    (rpc/wallet-get-transaction-estimated-time chain-id))]
+    {:suggested-fees suggested-fees
+     :estimated-time estimated-time}))
+
 (defn prepare-transaction
   "Formats and builds the incoming transaction, adding the missing properties and returning the final
   transaction, along with the transaction hash and the suggested fees"
   [tx chain-id tx-priority]
-  (promesa/let [suggested-fees                    (rpc/wallet-get-suggested-fees chain-id)
-                {:keys [tx-args message-to-sign]} (->>
-                                                    (prepare-transaction-fees tx
-                                                                              tx-priority
-                                                                              suggested-fees)
-                                                    prepare-transaction-for-rpc
-                                                    (rpc/wallet-build-transaction chain-id))
-                estimated-time                    (rpc/wallet-get-transaction-estimated-time
-                                                   chain-id
-                                                   (:maxPriorityFeePerGas suggested-fees))
-                details                           (rpc/wallet-get-transaction-details tx-args)]
+  (promesa/let [{:keys [suggested-fees] :as estimations} (transaction-estimations chain-id)
+                {:keys [tx-args message-to-sign]}        (->> suggested-fees
+                                                              (prepare-transaction-fees tx
+                                                                                        tx-priority)
+                                                              prepare-transaction-for-rpc
+                                                              (rpc/wallet-build-transaction chain-id))
+                details                                  (rpc/wallet-get-transaction-details tx-args)]
     {:tx-args        tx-args
      :tx-hash        message-to-sign
      :tx-details     details
-     :suggested-fees suggested-fees
-     :estimated-time estimated-time}))
+     :tx-estimations estimations}))
 
 (defn send-transaction
   [password address tx-hash tx-args chain-id]
-  (promesa/let
-    [signature (rpc/wallet-sign-message tx-hash address password)
-     tx        (rpc/wallet-send-transaction-with-signature chain-id
-                                                           tx-args
-                                                           signature)]
-    tx))
+  (promesa/->> password
+               (rpc/wallet-sign-message tx-hash address)
+               (rpc/wallet-send-transaction-with-signature chain-id tx-args)))
 
 (defn transactions->display-array
   [data]

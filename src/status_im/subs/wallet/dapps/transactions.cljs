@@ -17,6 +17,7 @@
  :<- [:wallet-connect/current-request]
  (fn [{:keys [event raw-data]}]
    (when (transactions/transaction-request? event)
+     (-> raw-data :tx-estimations :suggested-fees)
      (:suggested-fees raw-data))))
 
 (rf/reg-sub
@@ -68,11 +69,7 @@
            tx-value                 (money/bignumber (:value transaction))
            total-transaction-value  (money/add max-fees-wei tx-value)
            estimated-time-formatted (wallet-utils/estimated-time-format (:estimated-time transaction))]
-       {:total-transaction-value total-transaction-value
-        :balance                 balance
-        :estimated-time          estimated-time-formatted
-        :max-fees                max-fees-wei
-        :max-fees-fiat-value     max-fees-fiat
+       {:estimated-time          estimated-time-formatted
         :max-fees-fiat-formatted max-fees-fiat-formatted
         :error-state             (cond
                                    (not (money/sufficient-funds? tx-value balance))
