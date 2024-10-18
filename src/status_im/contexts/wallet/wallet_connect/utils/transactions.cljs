@@ -1,6 +1,5 @@
 (ns status-im.contexts.wallet.wallet-connect.utils.transactions
   (:require [cljs-bean.core :as bean]
-            [cljs.pprint :as pprint]
             [clojure.string :as string]
             [native-module.core :as native-module]
             [promesa.core :as promesa]
@@ -14,8 +13,7 @@
 (defn transaction-request?
   [event]
   (->> (data-store/get-request-method event)
-       (contains? #{constants/wallet-connect-eth-send-transaction-method
-                    constants/wallet-connect-eth-sign-transaction-method})))
+       (contains? #{constants/wallet-connect-eth-send-transaction-method})))
 
 ;; NOTE: Currently we don't allow the user to configure the tx priority as we don't
 ;; show the estimated time, but when we implement it, we should allow to change it
@@ -136,13 +134,6 @@
      :tx-details     details
      :suggested-fees suggested-fees
      :estimated-time estimated-time}))
-
-(defn sign-transaction
-  [password address tx-hash tx-args chain-id]
-  (promesa/let
-    [signature (rpc/wallet-sign-message tx-hash address password)
-     raw-tx    (rpc/wallet-build-raw-transaction chain-id tx-args signature)]
-    raw-tx))
 
 (defn send-transaction
   [password address tx-hash tx-args chain-id]

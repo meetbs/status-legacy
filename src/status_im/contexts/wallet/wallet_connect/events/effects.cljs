@@ -85,17 +85,6 @@
        (promesa/catch on-error))))
 
 (rf/reg-fx
- :effects.wallet-connect/sign-transaction
- (fn [{:keys [password address chain-id tx-hash tx-args on-success on-error]}]
-   (-> (transactions/sign-transaction (security/safe-unmask-data password)
-                                      address
-                                      tx-hash
-                                      tx-args
-                                      chain-id)
-       (promesa/then (partial rf/call-continuation on-success))
-       (promesa/catch (partial rf/call-continuation on-error)))))
-
-(rf/reg-fx
  :effects.wallet-connect/send-transaction
  (fn [{:keys [password address chain-id tx-hash tx-args on-success on-error]}]
    (-> (transactions/send-transaction (security/safe-unmask-data password)

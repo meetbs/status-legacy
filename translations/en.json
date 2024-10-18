@@ -2745,8 +2745,6 @@
   "wallet-connect-send-transaction-warning": "Send transactions only if you trust the dApp",
   "wallet-connect-sign-message-header": "wants you to sign the message with",
   "wallet-connect-sign-message-warning": "Sign messages only if you trust the dApp",
-  "wallet-connect-sign-transaction-header": "wants you to sign this transaction with",
-  "wallet-connect-sign-transaction-warning": "Sign transactions only if you trust the dApp",
   "wallet-connect-sign-warning": "Sign only if you trust the dApp",
   "wallet-connect-typed-data-wrong-chain-id-warning": "Wrong network in the request data. Expected '{{expected-chain}}', but got '{{wrong-chain}}'",
   "wallet-connect-version-not-supported": "WalletConnect version {{version}} is not supported",

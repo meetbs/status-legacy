@@ -136,8 +136,6 @@
     [status-im.contexts.wallet.wallet-connect.modals.session-proposal.view :as
      wallet-connect-session-proposal]
     [status-im.contexts.wallet.wallet-connect.modals.sign-message.view :as wallet-connect-sign-message]
-    [status-im.contexts.wallet.wallet-connect.modals.sign-transaction.view :as
-     wallet-connect-sign-transaction]
     [status-im.navigation.options :as options]
     [status-im.navigation.transitions :as transitions]))
 
@@ -562,10 +560,6 @@
     {:name      :screen/wallet-connect.sign-message
      :options   {:sheet? true}
      :component wallet-connect-sign-message/view}
-
-    {:name      :screen/wallet-connect.sign-transaction
-     :options   {:sheet? true}
-     :component wallet-connect-sign-transaction/view}
 
     {:name      :screen/wallet-connect.send-transaction
      :options   {:sheet? true}
