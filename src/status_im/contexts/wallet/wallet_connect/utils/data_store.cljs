@@ -2,6 +2,7 @@
   (:require
     [clojure.string :as string]
     [status-im.constants :as constants]
+    [status-im.contexts.wallet.wallet-connect.utils.networks :as networks]
     utils.string
     [utils.transforms :as transforms]))
 
@@ -80,3 +81,9 @@
       :wallet-connect/sessions
       count
       inc))
+
+(defn get-chain-id
+  [event]
+  (-> event
+      (get-in [:params :chainId])
+      networks/eip155->chain-id))

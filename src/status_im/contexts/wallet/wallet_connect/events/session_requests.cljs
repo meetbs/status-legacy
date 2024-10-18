@@ -84,7 +84,7 @@
 
 (rf/reg-event-fx
  :wallet-connect/prepare-transaction-success
- (fn [{:keys [db]} [prepared-tx chain-id]]
+ (fn [{:keys [db]} [prepared-tx]]
    (let [{:keys [tx-args tx-details]} prepared-tx
          tx                           (-> tx-args
                                           bean/->clj
@@ -93,7 +93,6 @@
                      [:wallet-connect/current-request]
                      assoc
                      :raw-data            prepared-tx
-                     :chain-id            chain-id
                      :address             (.sender tx)
                      :transaction-summary (.summary tx)
                      :display-data        (.beautify-params tx))})))
@@ -103,41 +102,25 @@
  (fn [{:keys [db]} [{:keys [on-success]}]]
    (let [event    (data-store/get-db-current-request-event db)
          tx       (-> event data-store/get-request-params first)
-         chain-id (-> event
-                      (get-in [:params :chainId])
-                      networks/eip155->chain-id)]
+         chain-id (data-store/get-chain-id event)]
      (when tx
        {:fx [[:effects.wallet-connect/prepare-transaction
               {:tx         tx
                :chain-id   chain-id
                :on-success (fn [data]
-                             (rf/dispatch [:wallet-connect/prepare-transaction-success data chain-id])
+                             (rf/dispatch [:wallet-connect/prepare-transaction-success data])
                              (when on-success
                                (rf/call-continuation on-success)))
                :on-error   #(rf/dispatch [:wallet-connect/on-processing-error %])}]]}))))
-
-(rf/reg-event-fx
- :wallet-connect/process-eth-sign-transaction
- (fn [{:keys [db]}]
-   (let [event    (data-store/get-db-current-request-event db)
-         tx       (-> event data-store/get-request-params first)
-         chain-id (-> event
-                      (get-in [:params :chainId])
-                      networks/eip155->chain-id)]
-     {:fx [[:effects.wallet-connect/prepare-transaction
-            {:tx         tx
-             :chain-id   chain-id
-             :on-success #(rf/dispatch [:wallet-connect/prepare-transaction-success % chain-id])
-             :on-error   #(rf/dispatch [:wallet-connect/on-processing-error %])}]]})))
 
 (rf/reg-event-fx
  :wallet-connect/process-sign-typed
  (fn [{:keys [db]}]
    (try
      (let [[address raw-data] (data-store/get-db-current-request-params db)
-           session-chain-id   (-> (data-store/get-db-current-request-event db)
-                                  (get-in [:params :chainId])
-                                  networks/eip155->chain-id)
+           session-chain-id   (-> db
+                                  (data-store/get-db-current-request-event)
+                                  (data-store/get-chain-id))
            typed-data         (-> raw-data
                                   transforms/js-parse
                                   transforms/js->clj)

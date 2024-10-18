@@ -46,9 +46,7 @@
  :wallet-connect/chain-id
  :<- [:wallet-connect/current-request]
  (fn [request]
-   (-> request
-       (get-in [:event :params :chainId])
-       (networks/eip155->chain-id))))
+   (-> request :event data-store/get-chain-id)))
 
 (rf/reg-sub
  :wallet-connect/current-request-network
