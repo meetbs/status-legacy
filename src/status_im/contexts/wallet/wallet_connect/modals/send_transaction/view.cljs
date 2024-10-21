@@ -13,6 +13,7 @@
             [status-im.contexts.wallet.wallet-connect.modals.common.page-nav.view :as page-nav]
             [status-im.contexts.wallet.wallet-connect.modals.common.style :as style]
             [status-im.contexts.wallet.wallet-connect.utils.transactions :as transaction-utils]
+            [status-im.setup.hot-reload :as hot-reload]
             [utils.i18n :as i18n]
             [utils.re-frame :as rf]))
 
@@ -73,9 +74,9 @@
        (set! (.-current refetch-interval-ref)
          (js/setInterval refetch-transaction constants/wallet-connect-transaction-refresh-interval-ms))))
 
-    (rn/use-unmount (fn []
-                      (clear-interval)
-                      (rf/dispatch [:wallet-connect/on-request-modal-dismissed])))
+    (hot-reload/use-safe-unmount (fn []
+                                   (clear-interval)
+                                   (rf/dispatch [:wallet-connect/on-request-modal-dismissed])))
 
     [rn/view {:style (style/container bottom)}
      [quo/gradient-cover {:customization-color customization-color}]

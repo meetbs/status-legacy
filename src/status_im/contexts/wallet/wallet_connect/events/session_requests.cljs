@@ -82,17 +82,16 @@
 (rf/reg-event-fx
  :wallet-connect/prepare-transaction-success
  (fn [{:keys [db]} [prepared-tx]]
-   (let [{:keys [tx-args tx-details]} prepared-tx
-         tx                           (-> tx-args
-                                          bean/->clj
-                                          (transactions/Transaction. tx-details))]
+   (let [{:keys [tx-args]} prepared-tx
+         tx                (-> tx-args
+                               bean/->clj)]
      {:db (update-in db
                      [:wallet-connect/current-request]
                      assoc
-                     :raw-data            prepared-tx
-                     :address             (.sender tx)
-                     :transaction-summary (.summary tx)
-                     :display-data        (.beautify-params tx))})))
+                     :raw-data     prepared-tx
+                     :transaction  tx
+                     :address      (transactions/get-sender tx)
+                     :display-data (transactions/beautify-transaction tx))})))
 
 (rf/reg-event-fx
  :wallet-connect/process-eth-send-transaction

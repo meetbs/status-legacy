@@ -7,6 +7,8 @@
             [status-im.contexts.wallet.wallet-connect.utils.data-store :as
              data-store]
             [status-im.contexts.wallet.wallet-connect.utils.rpc :as rpc]
+            [utils.address :as address]
+            [utils.hex :as hex]
             [utils.money :as money]
             [utils.transforms :as transforms]))
 
@@ -132,11 +134,9 @@
                                                               (prepare-transaction-fees tx
                                                                                         tx-priority)
                                                               prepare-transaction-for-rpc
-                                                              (rpc/wallet-build-transaction chain-id))
-                details                                  (rpc/wallet-get-transaction-details tx-args)]
+                                                              (rpc/wallet-build-transaction chain-id))]
     {:tx-args        tx-args
      :tx-hash        message-to-sign
-     :tx-details     details
      :tx-estimations estimations}))
 
 (defn send-transaction
@@ -153,82 +153,134 @@
                 (= k :Symbol)))
           data))
 
+(defrecord Transaction
+  [version from to gas gasPrice value nonce maxFeePerGas
+   maxPriorityFeePerGas input data multiTransactionID])
 
-(def tx-args
+(defn create-transaction
+  [tx]
+  ;; TODO add malli check schema
+  (map->Transaction tx))
+
+(defn- non-empty-hex
+  [hex-string]
+  (let [normalized (hex/normalize-hex hex-string)]
+    (when-not (string/blank? normalized)
+      hex-string)))
+
+(defn get-data
+  [^Transaction tx]
+  (let [{:keys [input data]} tx]
+    (or (non-empty-hex input)
+        (non-empty-hex data))))
+
+(def function-selector-to-type
+  {constants/method-id-transfer :transaction/erc-20-transfer
+   constants/method-id-approve  :transaction/erc-20-approve})
+
+(defn get-type
+  [^Transaction tx]
+  (let [tx-data       (get-data tx)
+        eth-transfer? (nil? tx-data)
+        contract-type (when-not eth-transfer?
+                        (-> tx-data (subs 0 10) function-selector-to-type))]
+    (cond
+      eth-transfer?            :transaction/eth-transfer
+      (keyword? contract-type) contract-type
+      :else                    :transaction/unknown)))
+
+(defn get-sender
+  [^Transaction tx]
+  (-> tx :from string/lower-case))
+
+(defn- subs-bytes
+  [hex-data start-bytes end-bytes]
+  (when (-> hex-data count (/ 2) (>= end-bytes))
+    (-> hex-data
+        hex/normalize-hex
+        (subs (* start-bytes 2)
+              (* end-bytes 2)))))
+
+(defn- decode-erc-20-transfer
+  "Decode ERC20 transfer data, which has the following function signature:
+  `approve(spender, amount)`"
+  [tx-data]
+  (when (>= (count tx-data) 138)
+    (let [selector      (subs-bytes tx-data 0 4) ;; Function selector (first 4 bytes)
+          recipient-hex (subs-bytes tx-data 16 36) ;; Recipient address (next 32 bytes)
+          amount-hex    (subs-bytes tx-data 36 68)] ;; Amount (next 32 bytes)
+      {:selector  selector
+       :recipient (address/normalized-hex recipient-hex)
+       :amount    (money/from-hex amount-hex)})))
+
+(defn- decode-erc-20-approve
+  "Decode ERC20 transfer data, which has the following function signature:
+  `approve(spender, amount)`"
+  [tx-data]
+  (when (>= (count tx-data) 138)
+    (let [selector    (subs-bytes tx-data 0 4) ;; Function selector (first 4 bytes)
+          spender-hex (subs-bytes tx-data 16 36) ;; Spender address (next 32 bytes)
+          amount-hex  (subs-bytes tx-data 36 68)] ;; Amount (next 32 bytes)
+      {:selector selector
+       :spender  (address/normalized-hex spender-hex)
+       :amount   (money/from-hex amount-hex)})))
+
+(defn get-recipient
+  "Get the transaction recipient, depending on the transaction type"
+  [^Transaction tx]
+  (let [default (:to tx)]
+    (condp = (get-type tx)
+      :transaction/eth-transfer    default
+      :transaction/erc-20-transfer (-> tx
+                                       get-data
+                                       decode-erc-20-transfer
+                                       :recipient
+                                       (or default))
+      :transaction/erc-20-approve  (-> tx
+                                       get-data
+                                       decode-erc-20-approve
+                                       :spender
+                                       (or default))
+      default)))
+
+(defn get-amount
+  [^Transaction tx]
+  (let [default (-> tx :value money/from-hex)]
+    (condp = (get-type tx)
+      :transaction/eth-transfer    default
+      :transaction/erc-20-transfer (-> tx get-data decode-erc-20-transfer :amount)
+      :transaction/erc-20-approve  (-> tx get-data decode-erc-20-approve :amount)
+      default)))
+
+(->
+  (decode-erc-20-transfer
+   "0xa9059cbb00000000000000000000000097654628dd47c2d88fc9b3d0cc38a92e46a32cd400000000000000000000000000000000000000000000000a0af513f7628a8000"))
+
+(def tt
   {:version 0
    :from "0xb18ec1808bd8b84f244c6e34cbedee9b0cd7e1fb"
    :to "0x744d70fdbe2ba4cf95131626614a1763df805b9e"
-   :gas "0x21563"
-   :gasPrice "0xda9a06de5"
+   :gas "0x21e76"
+   :gasPrice "0x8b491f4cf"
    :value "0x0"
-   :nonce "0x19"
-   :maxFeePerGas "0xda9a06de5"
-   :maxPriorityFeePerGas "0x5d56b25c"
+   :nonce "0x1b"
+   :maxFeePerGas "0x8b491f4cf"
+   :maxPriorityFeePerGas "0x3b9aca00"
    :input "0x"
    :data
-   "0xa9059cbb00000000000000000000000097654628dd47c2d88fc9b3d0cc38a92e46a32cd4000000000000000000000000000000000000000000000016ca63768fcf860000"
+   "0xa9059cbb00000000000000000000000097654628dd47c2d88fc9b3d0cc38a92e46a32cd400000000000000000000000000000000000000000000000a0af513f7628a8000"
    :multiTransactionID 0})
 
-(def tx-met
-  {:FunctionSelector "0xa9059cbb"
-   :FunctionName     "transfer"
-   :Recipient        "0x97654628dd47c2d88fc9b3d0cc38a92e46a32cd4"
-   :Amount           "420412000000000000000"
-   :TokenID          "<nil>"})
+(get-amount tt)
+(-> tt
+    decode-erc-20-transfer)
 
-(defrecord Transaction [params metadata]
-  Object
-    (beautify-params [this]
-      (-> this :params beautify-transaction))
+(get-type tt)
 
-    (type [this]
-      (condp = (get-in this [:metadata :FunctionName])
-        ""         :transaction/eth-transfer
-        "transfer" :transaction/erc-20-transfer
-        "approve"  :transaction/approve
-        :else      :transaction/unknown))
 
-    (amount [this]
-      (let [metadata-amount (get-in this [:metadata :Amount])
-            params-amount   (get-in this [:params :value])]
-        (-> (condp =
-              (.type this)
-              :transaction/erc-20-transfer
-              metadata-amount
-              :transaction/approve
-              metadata-amount
-              :else
-              params-amount)
-            money/bignumber)))
-
-    (sender [this]
-      (-> this :params :from string/lower-case))
-
-    (recipient [this]
-      (let [metadata-recipient (get-in this [:metadata :Recipient])
-            params-recipient   (get-in this [:params :to])]
-        (-> (condp =
-              (.type this)
-              :transaction/erc-20-transfer
-              metadata-recipient
-              :transaction/approve
-              metadata-recipient
-              :else
-              params-recipient)
-            string/lower-case)))
-
-    (token-address [this]
-      (when (->> this
-                 .type
-                 (contains? #{:transaction/erc-20-transfer
-                              :transaction/approve}))
-        (-> this :params :to string/lower-case)))
-
-    (summary [this]
-      {:type          (.type this)
-       :amount        (.amount this)
-       :recipient     (.recipient this)
-       :sender        (.sender this)
-       :token-address (.token-address this)}))
-
-(def tx (->Transaction tx-args tx-met))
+(defn get-contract-address
+  [^Transaction tx]
+  (condp = (get-type tx)
+    :transaction/erc-20-transfer (:to tx)
+    :transaction/erc-20-approve  (:to tx)
+    nil))

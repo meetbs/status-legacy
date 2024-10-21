@@ -55,7 +55,7 @@
  :wallet-connect/respond-sign-typed-data
  (fn [{:keys [db]} [password typed-data-version]]
    (let [{:keys [address raw-data event]} (get db :wallet-connect/current-request)
-         chain-id                         (get-in event [:params :chainId])]
+         chain-id                         (data-store/get-chain-id event)]
      {:fx [[:effects.wallet-connect/sign-typed-data
             {:password   password
              :address    address
@@ -68,8 +68,9 @@
 (rf/reg-event-fx
  :wallet-connect/respond-send-transaction-data
  (fn [{:keys [db]} [password]]
-   (let [{:keys [chain-id raw-data address]} (get db :wallet-connect/current-request)
-         {:keys [tx-hash tx-args]}           raw-data]
+   (let [{:keys [raw-data address event]} (get db :wallet-connect/current-request)
+         {:keys [tx-hash tx-args]}        raw-data
+         chain-id                         (data-store/get-chain-id event)]
      {:fx [[:effects.wallet-connect/send-transaction
             {:password   password
              :address    address

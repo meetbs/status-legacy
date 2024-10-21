@@ -1,6 +1,5 @@
 (ns status-im.contexts.wallet.wallet-connect.utils.rpc
-  (:require [cljs-bean.core :as bean]
-            [oops.core :as oops]
+  (:require [oops.core :as oops]
             [promesa.core :as promesa]
             [status-im.common.json-rpc.events :as rpc-events]
             [status-im.constants :as constants]
@@ -12,15 +11,6 @@
   (promesa/let [res (rpc-events/call-async :wallet_buildTransaction true chain-id tx)]
     {:message-to-sign (oops/oget res :messageToSign)
      :tx-args         (oops/oget res :txArgs)}))
-
-(defn wallet-build-raw-transaction
-  [chain-id tx-args signature]
-  (-> (rpc-events/call-async "wallet_buildRawTransaction"
-                             true
-                             chain-id
-                             (transforms/js-stringify tx-args 0)
-                             signature)
-      (promesa/then #(oops/oget % "rawTx"))))
 
 (defn wallet-send-transaction-with-signature
   [chain-id tx-args signature]
@@ -80,9 +70,3 @@
   [chain-id max-fee-per-gas]
   (-> (rpc-events/call-async "wallet_getTransactionEstimatedTime" true chain-id max-fee-per-gas)
       (promesa/then transforms/js->clj)))
-
-(defn wallet-get-transaction-details
-  [transaction]
-  (->> (transforms/js-stringify transaction 0)
-       (rpc-events/call-async "wallet_getTransactionMetadata" true)
-       (transforms/js->clj)))

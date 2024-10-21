@@ -1,7 +1,6 @@
 (ns status-im.contexts.wallet.wallet-connect.utils.typed-data
   (:require [clojure.string :as string]
             [status-im.constants :as constants]
-            [status-im.contexts.wallet.wallet-connect.utils.networks :as networks]
             [status-im.contexts.wallet.wallet-connect.utils.rpc :as rpc]
             [utils.number :as number]))
 
@@ -85,9 +84,8 @@
       data-chain-id)))
 
 (defn sign
-  [password address data chain-id-eip155 version]
-  (let [legacy?  (= version :v1)
-        chain-id (networks/eip155->chain-id chain-id-eip155)]
+  [password address data chain-id version]
+  (let [legacy? (= version :v1)]
     (rpc/wallet-safe-sign-typed-data data
                                      address
                                      password

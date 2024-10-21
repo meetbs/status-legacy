@@ -6,11 +6,11 @@
             [utils.string]))
 
 (rf/reg-sub
- :wallet-connect/transaction-args
+ :wallet-connect/transaction
  :<- [:wallet-connect/current-request]
  (fn [{:keys [event transaction]}]
    (when (transactions/transaction-request? event)
-     transaction)))
+     (transactions/create-transaction transaction))))
 
 (rf/reg-sub
  :wallet-connect/transaction-suggested-fees
@@ -22,7 +22,7 @@
 
 (rf/reg-sub
  :wallet-connect/transaction-max-fees-wei
- :<- [:wallet-connect/transaction-args]
+ :<- [:wallet-connect/transaction]
  :<- [:wallet-connect/transaction-suggested-fees]
  (fn [[transaction suggested-fees]]
    (when transaction
@@ -49,7 +49,7 @@
  :wallet-connect/current-request-transaction-information
  :<- [:wallet-connect/chain-id]
  :<- [:wallet-connect/transaction-max-fees-wei]
- :<- [:wallet-connect/transaction-args]
+ :<- [:wallet-connect/transaction]
  :<- [:wallet-connect/account-eth-token]
  :<- [:profile/currency]
  :<- [:profile/currency-symbol]
@@ -78,3 +78,48 @@
                                    (not (money/sufficient-funds? total-transaction-value
                                                                  balance))
                                    :not-enough-assets-to-pay-gas-fees)}))))
+
+(rf/reg-sub
+ :wallet-connect/transaction-type
+ :<- [:wallet-connect/transaction]
+ transactions/get-type)
+
+(rf/reg-sub
+ :wallet-connect/transaction-recipient
+ :<- [:wallet-connect/transaction]
+ transactions/get-recipient)
+
+(rf/reg-sub
+ :wallet-connect/transaction-amount
+ :<- [:wallet-connect/transaction]
+ transactions/get-amount)
+
+(rf/reg-sub
+ :wallet-connect/transaction-contract
+ :<- [:wallet-connect/transaction]
+ :<- [:wallet-connect/transaction-type]
+ :<- [:wallet/tokens]
+ (fn [[transaction type tokens]]
+   (->> tokens
+        :by-address
+        (some #(when (= (:address %) (transactions/get-contract-address transaction)) %)))
+
+ ))
+
+(comment
+  (->> [#_[:wallet-connect/transaction]
+        #_[:wallet-connect/transaction-type]
+        #_[:wallet-connect/transaction-recipient]
+        #_[:wallet-connect/transaction-amount]
+        [:wallet-connect/transaction-contract]
+        #_[:wallet/tokens]
+       ]
+       (map (comp deref rf/subscribe)))
+
+  ;; => ({:address "0x744d70fdbe2ba4cf95131626614a1763df805b9e",
+  ;;      :decimals 18, :key "1-0x744d70fdbe2ba4cf95131626614a1763df805b9e", :community-id nil,
+  ;;      :symbol "SNT", :sources ["Uniswap Labs Default Token List" "Status Token List"], :name
+  ;;      "Status Network Token", :type :erc20, :verified? true, :chain-id 1,
+  ;;      :image nil})
+
+)
