@@ -474,33 +474,65 @@
                  sorted-tokens))
        sorted-tokens))))
 
+;; NOTE: ideally we just pass the symbols list and individual components get the details themselves
+(rf/reg-sub
+ :wallet.swap/popular-token-symbols
+ :<- [:wallet/tokens]
+ (fn [{:keys [symbol-lists tokens-by-symbol]} [_ chain-id query]]
+   (when symbol-lists
+     (let [tokens (->> (get symbol-lists chain-id)
+                       (mapv (fn [token-symbol]
+                               {:type   constants/swap-tokens-popular
+                                :name   (get-in tokens-by-symbol [chain-id (keyword token-symbol) :name])
+                                :symbol token-symbol})))]
+       (if query
+         (let [query-string (string/lower-case query)]
+           (filter #(or (string/starts-with? (string/lower-case (:name %)) query-string)
+                        (string/starts-with? (string/lower-case (str (:symbol %))) query-string))
+                   tokens))
+         tokens)))))
+
+(rf/reg-sub
+ :wallet.swap/get-popular-token-data
+ :<- [:wallet/tokens]
+ (fn [{:keys [tokens-by-symbol market-values-by-symbol prices-by-symbol details-by-symbol]}
+      [_ chain-id token-symbol]]
+   (let [token-symbol (keyword token-symbol)]
+     (-> tokens-by-symbol
+         (get-in [chain-id token-symbol])
+         (assoc :market-values              (get market-values-by-symbol token-symbol)
+                :details                    (get details-by-symbol token-symbol)
+                :market-values-per-currency (get prices-by-symbol token-symbol))))))
+
+(-> (rf/subscribe [:wallet.swap/popular-token-symbols 1 "ETH"])
+    deref)
+
+;; NOTE: even with this structure, we don't have to filter out the chain-ids, as they are already
+;; split by chain-ids
+(rf/reg-sub
+ :wallet/all-tokens-by-chain-id
+ :<- [:wallet/tokens]
+ (fn [{:keys [symbol-lists tokens-by-symbol market-values-by-symbol prices-by-symbol details-by-symbol]}
+      [_ chain-id]]
+   (->> (get symbol-lists chain-id)
+        (map (fn [token-symbol]
+               (-> tokens-by-symbol
+                   (get-in [chain-id (keyword token-symbol)])
+                   (assoc :market-values              (get market-values-by-symbol token-symbol)
+                          :details                    (get details-by-symbol token-symbol)
+                          :market-values-per-currency (get prices-by-symbol token-symbol))))))))
+
 (rf/reg-sub
  :wallet/tokens-filtered
- :<- [:wallet/tokens]
- :<- [:profile/currency]
- (fn [[{:keys [by-symbol market-values-per-token details-per-token prices-per-token]} currency]
-      [_ {:keys [query chain-ids hide-token-fn]}]]
-   (let [tokens        (->> by-symbol
-                            (map (fn [token]
-                                   (let [token-symbol (keyword (:symbol token))
-                                         price        (get-in prices-per-token [token-symbol currency])]
-                                     (-> token
-                                         (assoc :market-values
-                                                (get market-values-per-token token-symbol))
-                                         (assoc :details (get details-per-token token-symbol))
-                                         (assoc-in [:market-values-per-currency currency :price]
-                                                   price)))))
-                            (filter (fn [{:keys [chain-id]}]
-                                      (some #{chain-id} chain-ids)))
-                            (remove #(when hide-token-fn
-                                       (hide-token-fn constants/swap-tokens-popular %))))
-         sorted-tokens (utils/sort-tokens-by-name tokens)]
-     (if query
-       (let [query-string (string/lower-case query)]
-         (filter #(or (string/starts-with? (string/lower-case (:name %)) query-string)
-                      (string/starts-with? (string/lower-case (:symbol %)) query-string))
-                 sorted-tokens))
-       sorted-tokens))))
+ (fn [[_ {:keys [chain-ids]}]]
+   (rf/subscribe [:wallet/all-tokens-by-chain-id (first chain-ids)]))
+ (fn [tokens [_ {:keys [query]}]]
+   (if query
+     (let [query-string (string/lower-case query)]
+       (filter #(or (string/starts-with? (string/lower-case (:name %)) query-string)
+                    (string/starts-with? (string/lower-case (:symbol %)) query-string))
+               tokens))
+     tokens)))
 
 (rf/reg-sub
  :wallet/token-by-symbol

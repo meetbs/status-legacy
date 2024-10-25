@@ -25,7 +25,8 @@
 (defn fetch-prices
   [symbols currencies]
   (-> (rpc-events/call-async "wallet_fetchPrices" true symbols currencies)
-      (promesa/then transforms/js->clj)))
+      (promesa/then transforms/js->clj)
+      (promesa/then tokens-data/normalize-prices)))
 
 (defn fetch-additional-token-data
   [symbols currency]

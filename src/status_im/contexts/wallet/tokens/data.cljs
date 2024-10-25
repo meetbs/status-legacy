@@ -57,24 +57,36 @@
 
 (defn normalize-market-values
   [market-values]
-  (reduce (fn [acc [token-symbol data]]
-            (assoc acc
-                   token-symbol
-                   {:market-cap      (:MKTCAP data)
-                    :high-day        (:HIGHDAY data)
-                    :low-day         (:LOWDAY data)
-                    :change-pct-hour (:CHANGEPCTHOUR data)
-                    :change-pct-day  (:CHANGEPCTDAY data)
-                    :change-pct-24h  (:CHANGEPCT24HOUR data)
-                    :change-24h      (:CHANGE24HOUR data)}))
-          {}
-          market-values))
+  (reduce-kv (fn [acc token-symbol data]
+               (assoc acc
+                      token-symbol
+                      {:market-cap      (:MKTCAP data)
+                       :high-day        (:HIGHDAY data)
+                       :low-day         (:LOWDAY data)
+                       :change-pct-hour (:CHANGEPCTHOUR data)
+                       :change-pct-day  (:CHANGEPCTDAY data)
+                       :change-pct-24h  (:CHANGEPCT24HOUR data)
+                       :change-24h      (:CHANGE24HOUR data)}))
+             {}
+             market-values))
 
 (defn normalize-token-details
   [token-details]
-  (reduce (fn [acc [token-symbol data]]
-            (->> data
-                 (cske/transform-keys transforms/->kebab-case-keyword)
-                 (assoc acc token-symbol)))
-          {}
-          token-details))
+  (reduce-kv (fn [acc token-symbol data]
+               (->> data
+                    (cske/transform-keys transforms/->kebab-case-keyword)
+                    (assoc acc token-symbol)))
+             {}
+             token-details))
+
+(defn normalize-prices
+  [token-prices]
+  (reduce-kv
+   (fn [acc k v]
+     (->> v
+          (map (fn [[currency price]]
+                 [currency {:price price}]))
+          (into {})
+          (assoc acc k)))
+   {}
+   token-prices))
