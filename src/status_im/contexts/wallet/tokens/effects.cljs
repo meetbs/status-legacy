@@ -4,22 +4,15 @@
             [utils.re-frame :as rf]))
 
 (rf/reg-fx
- :effects.wallet.tokens/fetch-market-values
+ :effects.wallet.tokens/fetch-additional-token-data
  (fn [{:keys [symbols currency on-success on-error]}]
-   (-> (rpc/fetch-market-values symbols currency)
+   (-> (rpc/fetch-additional-token-data symbols currency)
        (promesa/then (partial rf/call-continuation on-success))
        (promesa/catch (partial rf/call-continuation on-error)))))
 
 (rf/reg-fx
- :effects.wallet.tokens/fetch-details
- (fn [{:keys [symbols on-success on-error]}]
-   (-> (rpc/fetch-details symbols)
-       (promesa/then (partial rf/call-continuation on-success))
-       (promesa/catch (partial rf/call-continuation on-error)))))
-
-(rf/reg-fx
- :effects.wallet.tokens/fetch-prices
- (fn [{:keys [symbols currencies on-success on-error]}]
-   (-> (rpc/fetch-prices symbols currencies)
+ :effects.wallet.tokens/fetch-token-list
+ (fn [{:keys [on-success on-error]}]
+   (-> (rpc/fetch-token-list)
        (promesa/then (partial rf/call-continuation on-success))
        (promesa/catch (partial rf/call-continuation on-error)))))

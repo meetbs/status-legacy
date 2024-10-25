@@ -1,41 +1,80 @@
-(ns status-im.contexts.wallet.tokens.data)
+(ns status-im.contexts.wallet.tokens.data
+  (:require [camel-snake-kebab.extras :as cske]
+            [clojure.set :as set]
+            [utils.transforms :as transforms]))
 
-(defn- tokens-by-key
-  [{:keys [key-fn added-tokens source-name tokens chain-ids]}]
-  (reduce
-   (fn [acc {:keys [address chainId decimals name image verified] :as token}]
-     (if (some #{chainId} chain-ids)
-       (let [k (key-fn token)]
-         (assoc acc
-                k
-                {:key          k
-                 :name         name
-                 :symbol       (:symbol token)
-                 :sources      (if-let [added-token (get added-tokens k)]
-                                 (conj (:sources added-token) source-name)
-                                 [source-name])
-                 :chain-id     chainId
-                 :address      address
-                 :decimals     decimals
-                 :image        image
-                 :type         (if (= name "native") :native :erc20)
-                 :community-id (get-in token [:communityData :id])
-                 :verified?    verified}))
-       acc))
-   {}
-   tokens))
+(defn- normalize-by-symbol
+  [token-source]
+  (->> token-source
+       :tokens
+       (reduce (fn [acc token-data]
+                 (let [chain-id     (:chainId token-data)
+                       token-symbol (-> token-data :symbol keyword)]
+                   (->> token-data
+                        (cske/transform-keys transforms/->kebab-case-keyword)
+                        (update acc chain-id assoc token-symbol))))
+               {})))
 
-(defn tokens-by-address
-  [props]
-  (tokens-by-key (assoc props
-                        :key-fn
-                        (fn [{:keys [chainId address]}]
-                          (str chainId "-" address)))))
+(defn- flat-symbol-list
+  [token-source]
+  (->> token-source
+       :tokens
+       (reduce (fn [acc token-data]
+                 (let [chain-id     (:chainId token-data)
+                       token-symbol (-> token-data :symbol keyword)]
+                   (update acc chain-id set/union #{token-symbol})))
+               {})))
 
-(defn tokens-by-symbol
-  [props]
-  (tokens-by-key
-   (assoc props
-          :key-fn
-          (fn [{:keys [chainId address] :as token}]
-            (str chainId "-" (if (get-in token [:communityData :id]) address (:symbol token)))))))
+(defn- sort-symbol-list
+  [symbol-map]
+  (reduce (fn [acc [chain-id symbol-list]]
+            (assoc acc chain-id (-> symbol-list sort vec)))
+          {}
+          symbol-map))
+
+(defn normalize-tokens
+  [{:keys [data]}]
+  (-> (reduce
+       (fn [{:keys [sources tokens-by-symbol symbol-lists]} token-source]
+         (let [{:keys [source version name]} token-source]
+           {:sources          (conj sources
+                                    {:name    name
+                                     :source  source
+                                     :version version})
+            :tokens-by-symbol (merge-with merge tokens-by-symbol (normalize-by-symbol token-source))
+            :symbol-lists     (merge-with set/union symbol-lists (flat-symbol-list token-source))}))
+       {}
+       data)
+      (update :symbol-lists sort-symbol-list)))
+
+(defn all-token-symbols
+  [symbol-lists]
+  (->> symbol-lists
+       vals
+       (map set)
+       (apply set/union)
+       vec))
+
+(defn normalize-market-values
+  [market-values]
+  (reduce (fn [acc [token-symbol data]]
+            (assoc acc
+                   token-symbol
+                   {:market-cap      (:MKTCAP data)
+                    :high-day        (:HIGHDAY data)
+                    :low-day         (:LOWDAY data)
+                    :change-pct-hour (:CHANGEPCTHOUR data)
+                    :change-pct-day  (:CHANGEPCTDAY data)
+                    :change-pct-24h  (:CHANGEPCT24HOUR data)
+                    :change-24h      (:CHANGE24HOUR data)}))
+          {}
+          market-values))
+
+(defn normalize-token-details
+  [token-details]
+  (reduce (fn [acc [token-symbol data]]
+            (->> data
+                 (cske/transform-keys transforms/->kebab-case-keyword)
+                 (assoc acc token-symbol)))
+          {}
+          token-details))
