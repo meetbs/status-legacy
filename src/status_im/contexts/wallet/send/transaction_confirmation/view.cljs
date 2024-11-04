@@ -1,6 +1,5 @@
 (ns status-im.contexts.wallet.send.transaction-confirmation.view
   (:require
-    [clojure.string :as string]
     [quo.core :as quo]
     [quo.theme :as quo.theme]
     [react-native.core :as rn]
@@ -9,120 +8,11 @@
     [status-im.common.standard-authentication.core :as standard-auth]
     [status-im.contexts.wallet.common.utils :as utils]
     [status-im.contexts.wallet.send.transaction-confirmation.style :as style]
+    [status-im.contexts.wallet.send.transaction-confirmation.transaction-title :as transaction-title]
     [status-im.contexts.wallet.send.utils :as send-utils]
     [utils.i18n :as i18n]
     [utils.re-frame :as rf]
     [utils.security.core :as security]))
-
-(defn- transaction-title
-  [{:keys [token-display-name amount account route to-network image-url transaction-type
-           collectible? recipient]}]
-  (let [to-network-name  (:network-name to-network)
-        to-network-color (if (= to-network-name :mainnet) :ethereum to-network-name)]
-    [rn/view {:style style/content-container}
-     [rn/view {:style {:flex-direction :row}}
-      [quo/text
-       {:size                :heading-1
-        :weight              :semi-bold
-        :style               style/title-container
-        :accessibility-label :send-label}
-       (if (= transaction-type :tx/bridge)
-         (i18n/label :t/bridge)
-         (i18n/label :t/send))]
-      [quo/summary-tag
-       (cond-> {:token (if collectible? "" token-display-name)
-                :label (str amount " " token-display-name)
-                :type  (if collectible? :collectible :token)}
-         collectible? (assoc :image-source image-url))]]
-     (if (= transaction-type :tx/bridge)
-       (doall
-        (map-indexed
-         (fn [idx path]
-           (let [from-network             (:from path)
-                 chain-id                 (:chain-id from-network)
-                 network                  (rf/sub [:wallet/network-details-by-chain-id
-                                                   chain-id])
-                 network-name             (:network-name network)
-                 network-name-text        (name network-name)
-                 network-name-capitalized (when (seq network-name-text)
-                                            (string/capitalize network-name-text))
-                 network-color            (if (= network-name :mainnet) :ethereum network-name)]
-             (with-meta
-               [rn/view
-                {:style {:flex-direction :row
-                         :margin-top     4}}
-                (if (zero? idx)
-                  [:<>
-                   [quo/text
-                    {:size                :heading-1
-                     :weight              :semi-bold
-                     :style               style/title-container
-                     :accessibility-label :send-label}
-                    (i18n/label :t/from)]
-                   [quo/summary-tag
-                    {:label               network-name-capitalized
-                     :type                :network
-                     :image-source        (:source network)
-                     :customization-color network-color}]]
-                  [:<>
-                   [quo/text
-                    {:size                :heading-1
-                     :weight              :semi-bold
-                     :style               style/title-container
-                     :accessibility-label :send-label}
-                    (str (i18n/label :t/and) " ")]
-                   [quo/summary-tag
-                    {:label               network-name-capitalized
-                     :type                :network
-                     :image-source        (:source network)
-                     :customization-color network-color}]])]
-               {:key (str "transaction-title" idx)})))
-         route))
-       [rn/view
-        {:style {:flex-direction :row
-                 :margin-top     4}}
-        [quo/text
-         {:size                :heading-1
-          :weight              :semi-bold
-          :style               style/title-container
-          :accessibility-label :send-label}
-         (i18n/label :t/from)]
-        [quo/summary-tag
-         {:label               (:name account)
-          :type                :account
-          :emoji               (:emoji account)
-          :customization-color (:color account)}]])
-     [rn/view
-      {:style {:flex-direction :row
-               :margin-top     4}}
-      [quo/text
-       {:size                :heading-1
-        :weight              :semi-bold
-        :style               style/title-container
-        :accessibility-label :send-label}
-       (i18n/label :t/to)]
-      (if (= transaction-type :tx/bridge)
-        [quo/summary-tag
-         {:type                :network
-          :image-source        (:source to-network)
-          :label               (string/capitalize (name (:network-name to-network)))
-          :customization-color to-network-color}]
-        [quo/summary-tag (assoc recipient :type (:recipient-type recipient))])]
-     (when (= transaction-type :tx/bridge)
-       [rn/view
-        {:style {:flex-direction :row
-                 :margin-top     4}}
-        [quo/text
-         {:size                :heading-1
-          :weight              :semi-bold
-          :style               style/title-container
-          :accessibility-label :send-label}
-         (i18n/label :t/in)]
-        [quo/summary-tag
-         {:label               (:name account)
-          :type                :account
-          :emoji               (:emoji account)
-          :customization-color (:color account)}]])]))
 
 (defn- user-summary
   [{:keys [account-props theme label accessibility-label summary-type recipient bridge-tx? account-to?]}]
@@ -201,17 +91,10 @@
     (fn []
       (let [theme                     (quo.theme/use-theme)
             send-transaction-data     (rf/sub [:wallet/wallet-send])
-            {:keys [token-display-name collectible amount
-                    route
-                    to-address bridge-to-chain-id type
+            {:keys [route to-address bridge-to-chain-id
                     recipient]}       send-transaction-data
-            collectible?              (some? collectible)
-            image-url                 (when collectible
-                                        (get-in collectible [:preview-url :uri]))
             transaction-type          (:tx-type send-transaction-data)
             estimated-time-min        (reduce + (map :estimated-time route))
-            token-symbol              (or token-display-name
-                                          (-> send-transaction-data :token :symbol))
             first-route               (first route)
             native-currency-symbol    (get-in first-route
                                               [:from :native-currency-symbol])
@@ -268,17 +151,7 @@
            :gradient-cover?          true
            :customization-color      (:color account)}
           [rn/view
-           [transaction-title
-            {:token-display-name token-symbol
-             :amount             amount
-             :account            account
-             :type               type
-             :recipient          recipient
-             :route              route
-             :to-network         bridge-to-network
-             :image-url          image-url
-             :transaction-type   transaction-type
-             :collectible?       collectible?}]
+           [transaction-title/view]
            [user-summary
             {:summary-type        :status-account
              :accessibility-label :summary-from-label

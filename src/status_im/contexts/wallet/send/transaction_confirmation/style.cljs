@@ -7,7 +7,7 @@
    :background-color :transparent})
 
 (def content-container
-  {:padding-top        12
+  {:padding-top        8
    :padding-horizontal 20
    :padding-bottom     32})
 

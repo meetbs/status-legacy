@@ -55,9 +55,26 @@
  :-> :tx-type)
 
 (rf/reg-sub
+ :wallet/send-collectible
+ :<- [:wallet/wallet-send]
+ #(:collectible %))
+
+(rf/reg-sub
  :wallet/sending-collectible?
  :<- [:wallet/send-tx-type]
  #(send-utils/tx-type-collectible? %))
+
+(rf/reg-sub
+ :wallet/send-collectible-name
+ :<- [:wallet/send-collectible]
+ :-> :preview-url
+ :-> :uri)
+
+(rf/reg-sub
+ :wallet/send-collectible-preview
+ :<- [:wallet/send-collectible]
+ :-> :collectible-data
+ :-> :name)
 
 (rf/reg-sub
  :wallet/send-transaction-progress
@@ -85,6 +102,12 @@
  :wallet/send-token-not-supported-in-receiver-networks?
  :<- [:wallet/wallet-send]
  :-> :token-not-supported-in-receiver-networks?)
+
+(rf/reg-sub
+ :wallet/send-bridge-to-chain-id
+ :<- [:wallet/wallet-send]
+ (fn [send-data]
+   (:bridge-to-chain-id send-data)))
 
 (rf/reg-sub
  :wallet/bridge-from-networks
@@ -172,3 +195,9 @@
                (= (:chain-id network) bridge-to-chain-id)
                network))
            networks))))
+
+(rf/reg-sub
+ :wallet/send-from-chain-ids
+ :<- [:wallet/send-route]
+ (fn [route]
+   (map #(-> % :from :chain-id) route)))
