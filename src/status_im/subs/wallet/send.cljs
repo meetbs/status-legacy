@@ -206,3 +206,9 @@
  :<- [:wallet/send-route]
  (fn [route]
    (map #(-> % :from :chain-id) route)))
+
+(rf/reg-sub
+ :wallet/send-estimated-time
+ :<- [:wallet/send-route]
+ (fn [route]
+   (reduce + (map :estimated-time route))))
