@@ -6,42 +6,12 @@
     [react-native.safe-area :as safe-area]
     [status-im.common.floating-button-page.view :as floating-button-page]
     [status-im.common.standard-authentication.core :as standard-auth]
-    [status-im.contexts.wallet.common.utils :as utils]
+    [status-im.contexts.wallet.send.transaction-confirmation.account-summary :as account-summary]
     [status-im.contexts.wallet.send.transaction-confirmation.style :as style]
     [status-im.contexts.wallet.send.transaction-confirmation.transaction-title :as transaction-title]
-    [status-im.contexts.wallet.send.utils :as send-utils]
     [utils.i18n :as i18n]
     [utils.re-frame :as rf]
     [utils.security.core :as security]))
-
-(defn- user-summary
-  [{:keys [account-props theme label accessibility-label summary-type recipient bridge-tx? account-to?]}]
-  (let [network-values    (rf/sub [:wallet/network-values account-to?])
-        summary-info-type (case (:recipient-type recipient)
-                            :saved-address :saved-account
-                            :account       :status-account
-                            summary-type)]
-    [rn/view
-     {:style {:padding-horizontal 20
-              :padding-bottom     16}}
-     [quo/text
-      {:size                :paragraph-2
-       :weight              :medium
-       :style               (style/section-label theme)
-       :accessibility-label accessibility-label}
-      label]
-     [quo/summary-info
-      {:type          summary-info-type
-       :networks?     true
-       :values        (send-utils/network-values-for-ui network-values)
-       :account-props (cond-> account-props
-                        (and account-to? (not bridge-tx?))
-                        (assoc
-                         :size                32
-                         :name                (:label recipient)
-                         :full-name           (:label recipient)
-                         :emoji               (:emoji recipient)
-                         :customization-color (:customization-color recipient)))}]]))
 
 (defn- data-item
   [{:keys [title subtitle]}]
@@ -89,35 +59,23 @@
   [_]
   (let [on-close #(rf/dispatch [:wallet/transaction-confirmation-navigate-back])]
     (fn []
-      (let [theme                     (quo.theme/use-theme)
-            send-transaction-data     (rf/sub [:wallet/wallet-send])
-            {:keys [route to-address bridge-to-chain-id
-                    recipient]}       send-transaction-data
-            transaction-type          (:tx-type send-transaction-data)
-            estimated-time-min        (reduce + (map :estimated-time route))
-            first-route               (first route)
-            native-currency-symbol    (get-in first-route
-                                              [:from :native-currency-symbol])
-            fee-formatted             (rf/sub [:wallet/wallet-send-fee-fiat-formatted
-                                               native-currency-symbol])
-            account                   (rf/sub [:wallet/current-viewing-account])
-            account-color             (:color account)
-            bridge-to-network         (when bridge-to-chain-id
-                                        (rf/sub [:wallet/network-details-by-chain-id
-                                                 bridge-to-chain-id]))
-            loading-suggested-routes? (rf/sub
-                                       [:wallet/wallet-send-loading-suggested-routes?])
-            from-account-props        {:customization-color account-color
-                                       :size                32
-                                       :emoji               (:emoji account)
-                                       :type                :default
-                                       :name                (:name account)
-                                       :address             (utils/get-shortened-address
-                                                             (:address
-                                                              account))}
-            user-props                {:full-name to-address
-                                       :address   (utils/get-shortened-address
-                                                   to-address)}]
+      (let [theme                              (quo.theme/use-theme)
+            send-transaction-data              (rf/sub [:wallet/wallet-send])
+            {:keys [route bridge-to-chain-id]} send-transaction-data
+            transaction-type                   (:tx-type send-transaction-data)
+            estimated-time-min                 (reduce + (map :estimated-time route))
+            first-route                        (first route)
+            native-currency-symbol             (get-in first-route
+                                                       [:from :native-currency-symbol])
+            fee-formatted                      (rf/sub [:wallet/wallet-send-fee-fiat-formatted
+                                                        native-currency-symbol])
+            account                            (rf/sub [:wallet/current-viewing-account])
+            account-color                      (:color account)
+            bridge-to-network                  (when bridge-to-chain-id
+                                                 (rf/sub [:wallet/network-details-by-chain-id
+                                                          bridge-to-chain-id]))
+            loading-suggested-routes?          (rf/sub
+                                                [:wallet/wallet-send-loading-suggested-routes?])]
         [rn/view {:style {:flex 1}}
          [floating-button-page/view
           {:footer-container-padding 0
@@ -152,22 +110,5 @@
            :customization-color      (:color account)}
           [rn/view
            [transaction-title/view]
-           [user-summary
-            {:summary-type        :status-account
-             :accessibility-label :summary-from-label
-             :label               (i18n/label :t/from-capitalized)
-             :account-props       from-account-props
-             :theme               theme}]
-           [user-summary
-            {:summary-type        (if (= transaction-type :tx/bridge)
-                                    :status-account
-                                    :account)
-             :accessibility-label :summary-to-label
-             :label               (i18n/label :t/to-capitalized)
-             :account-props       (if (= transaction-type :tx/bridge)
-                                    from-account-props
-                                    user-props)
-             :recipient           recipient
-             :bridge-tx?          (= transaction-type :tx/bridge)
-             :account-to?         true
-             :theme               theme}]]]]))))
+           [account-summary/from-summary]
+           [account-summary/to-summary]]]]))))

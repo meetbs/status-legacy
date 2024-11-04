@@ -1,6 +1,10 @@
 (ns status-im.contexts.wallet.send.transaction-confirmation.style
   (:require [quo.foundations.colors :as colors]))
 
+(def summary-container
+  {:padding-horizontal 20
+   :padding-bottom     16})
+
 (def detail-item
   {:flex             1
    :height           36

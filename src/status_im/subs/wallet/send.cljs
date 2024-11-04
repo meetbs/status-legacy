@@ -25,6 +25,11 @@
  :-> :recipient)
 
 (rf/reg-sub
+ :wallet/send-to-address
+ :<- [:wallet/wallet-send]
+ :-> :to-address)
+
+(rf/reg-sub
  :wallet/send-route
  :<- [:wallet/wallet-send]
  :-> :route)
