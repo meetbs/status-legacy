@@ -70,13 +70,13 @@
  #(send-utils/tx-type-collectible? %))
 
 (rf/reg-sub
- :wallet/send-collectible-name
+ :wallet/send-collectible-preview
  :<- [:wallet/send-collectible]
  :-> :preview-url
  :-> :uri)
 
 (rf/reg-sub
- :wallet/send-collectible-preview
+ :wallet/send-collectible-name
  :<- [:wallet/send-collectible]
  :-> :collectible-data
  :-> :name)
