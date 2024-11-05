@@ -185,9 +185,3 @@
                  :related-chain-id related-chain-id
                  :layer            layer)))
        (sort-by (juxt :layer :short-name))))
-
-(defn network-color
-  [{:keys [network-name] :as _network}]
-  (if (= network-name :mainnet)
-    :ethereum
-    network-name))

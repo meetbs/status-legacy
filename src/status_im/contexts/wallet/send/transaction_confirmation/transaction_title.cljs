@@ -2,7 +2,6 @@
   (:require [quo.core :as quo]
             [react-native.core :as rn]
             [react-native.utils :as rn.utils]
-            [status-im.contexts.wallet.common.utils.networks :as network-utils]
             [status-im.contexts.wallet.send.transaction-confirmation.style :as style]
             [utils.i18n :as i18n]
             [utils.re-frame :as rf]))
@@ -49,13 +48,12 @@
 
 (defn- title-network
   [{:keys [chain-id]}]
-  (let [{:keys [full-name source network-name]} (rf/sub [:wallet/network-details-by-chain-id chain-id])
-        customization-color                     (network-utils/network-color network-name)]
+  (let [{:keys [full-name source network-name]} (rf/sub [:wallet/network-details-by-chain-id chain-id])]
     [quo/summary-tag
      {:label               full-name
       :type                :network
       :image-source        source
-      :customization-color customization-color}]))
+      :customization-color network-name}]))
 
 (defn- from-bridge-networks
   []
