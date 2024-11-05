@@ -241,7 +241,7 @@
                                              (empty? route)
                                              (not valid-input?))
         fee-formatted                    (when (or (not confirm-disabled?) not-enough-asset?)
-                                           (rf/sub [:wallet/wallet-send-fee-fiat-formatted]))
+                                           (get-fee-formatted route))
         request-fetch-routes             (fn [bounce-duration-ms]
                                            (fetch-routes
                                             {:amount                 amount-in-crypto
