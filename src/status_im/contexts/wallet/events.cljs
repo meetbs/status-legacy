@@ -10,11 +10,13 @@
     [status-im.contexts.settings.wallet.effects]
     [status-im.contexts.settings.wallet.events]
     [status-im.contexts.wallet.common.activity-tab.events]
+    [status-im.contexts.wallet.common.utils :as utils]
     [status-im.contexts.wallet.common.utils.external-links :as external-links]
     [status-im.contexts.wallet.common.utils.networks :as network-utils]
     [status-im.contexts.wallet.data-store :as data-store]
     [status-im.contexts.wallet.db :as db]
     [status-im.contexts.wallet.item-types :as item-types]
+    [status-im.contexts.wallet.sheets.network-selection.view :as network-selection]
     [status-im.contexts.wallet.tokens.events]
     [status-im.feature-flags :as ff]
     [taoensso.timbre :as log]
@@ -343,19 +345,61 @@
 (rf/reg-event-fx :wallet/get-keypairs get-keypairs)
 
 (rf/reg-event-fx :wallet/bridge-select-token
- (fn [{:keys [db]} [{:keys [token token-symbol stack-id start-flow?]}]]
-   (let [missing-recipient? (-> db :wallet :ui :send :to-address nil?)
-         to-address         (-> db :wallet :current-viewing-account-address)]
+ (fn [{:keys [db]}
+      [{:keys [token token-symbol stack-id network owners network-details start-flow?] :as params}]]
+   (let [{:keys [wallet]}       db
+         unique-owner           (when (= (count owners) 1)
+                                  (first owners))
+         token                  (if (and unique-owner (nil? token))
+                                  (let [token (utils/get-token-from-account db
+                                                                            token-symbol
+                                                                            unique-owner)]
+                                    (assoc token
+                                           :networks (network-utils/network-list-with-positive-balance
+                                                      token
+                                                      network-details)
+                                           :supported-networks (network-utils/network-list
+                                                                token
+                                                                network-details)
+                                           :total-balance (utils/calculate-total-token-balance token)))
+                                  token)
+         missing-recipient?     (-> db :wallet :ui :send :to-address nil?)
+         to-address             (or unique-owner
+                                    (-> db :wallet :current-viewing-account-address)
+                                    (utils/get-default-account (-> db :wallet :accounts)))
+         view-id                (:view-id db)
+         root-screen?           (or (= view-id :wallet-stack) (nil? view-id))
+         multi-account-balance? (-> (utils/get-accounts-with-token-balance (:accounts wallet)
+                                                                           token)
+                                    (count)
+                                    (> 1))]
      {:db (cond-> db
             :always            (assoc-in [:wallet :ui :send :tx-type] :tx/bridge)
             token              (assoc-in [:wallet :ui :send :token] token)
             token-symbol       (assoc-in [:wallet :ui :send :token-symbol] token-symbol)
+            network            (assoc-in [:wallet :ui :send :network] network)
             missing-recipient? (assoc-in [:wallet :ui :send :to-address] to-address))
-      :fx [[:dispatch
-            [:wallet/wizard-navigate-forward
-             {:current-screen stack-id
-              :start-flow?    start-flow?
-              :flow-id        :wallet-bridge-flow}]]]})))
+      :fx (if (and (not unique-owner) multi-account-balance? root-screen?)
+            [[:dispatch [:open-modal :screen/wallet.select-from]]]
+            (if (some? network)
+              [[:dispatch
+                [:wallet/wizard-navigate-forward
+                 {:current-screen stack-id
+                  :start-flow?    start-flow?
+                  :flow-id        :wallet-bridge-flow}]]]
+              [[:dispatch [:wallet/switch-current-viewing-account to-address]]
+               [:dispatch
+                [:show-bottom-sheet
+                 {:content (fn []
+                             [network-selection/view
+                              {:title             (i18n/label :t/select-network-to-bridge-from)
+                               :token-symbol      (or token-symbol (:symbol token))
+                               :source            :bridge
+                               :on-select-network (fn [network]
+                                                    (rf/dispatch [:hide-bottom-sheet])
+                                                    (rf/dispatch
+                                                     [:wallet/bridge-select-token
+                                                      (assoc params :network network)]))}])}]]]))})))
 
 (rf/reg-event-fx :wallet/start-bridge
  (fn [{:keys [db]}]

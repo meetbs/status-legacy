@@ -1,6 +1,7 @@
 (ns status-im.contexts.wallet.send.events-test
   (:require
     [cljs.test :refer-macros [is testing]]
+    [matcher-combinators.matchers :as m]
     matcher-combinators.test
     [re-frame.db :as rf-db]
     [status-im.contexts.wallet.common.utils.networks :as network-utils]
@@ -579,8 +580,23 @@
   [event-id dispatch]
   (let [stack-id    :screen/stack
         start-flow? false
-        address     "0x01"]
+        address     "0x01"
+        network     {:chain-id 1}]
     (testing "when tx-type is :tx/bridge and token-symbol is nil"
+      (let [flow-id         :wallet-bridge-flow
+            tx-type         :tx/bridge
+            expected-result {:db {:wallet {:ui {:send {:to-address address
+                                                       :tx-type    tx-type}}}}
+                             :fx [[:dispatch [:dismiss-modal :screen/wallet.select-from]]
+                                  [:dispatch [:wallet/switch-current-viewing-account address]]
+                                  [:dispatch [:show-bottom-sheet {:content (m/pred fn?)}]]]}]
+        (reset! rf-db/app-db {:wallet {:ui {:send {:tx-type tx-type}}}})
+        (is (match? expected-result
+                    (dispatch [event-id
+                               {:address     address
+                                :stack-id    stack-id
+                                :start-flow? start-flow?}])))))
+    (testing "when tx-type is :tx/bridge, network is selected and token-symbol is nil"
       (let [flow-id         :wallet-bridge-flow
             tx-type         :tx/bridge
             expected-result {:db {:wallet {:ui {:send {:to-address address
@@ -596,6 +612,7 @@
                     (dispatch [event-id
                                {:address     address
                                 :stack-id    stack-id
+                                :network     network
                                 :start-flow? start-flow?}])))))
     (testing "when tx-type is not :tx/bridge and token-symbol is nil"
       (let [flow-id         :wallet-send-flow
@@ -612,6 +629,7 @@
                     (dispatch [event-id
                                {:address     address
                                 :stack-id    stack-id
+                                :network     network
                                 :start-flow? start-flow?}])))))
     (testing "when tx-type is :tx/bridge and token-symbol is not nil"
       (let [flow-id         :wallet-bridge-flow
@@ -680,5 +698,6 @@
                     (dispatch [event-id
                                {:address        address
                                 :stack-id       stack-id
+                                :network        network
                                 :start-flow?    start-flow?
                                 :netork-details network-details}])))))))

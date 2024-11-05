@@ -5,8 +5,10 @@
     [status-im.contexts.wallet.collectible.utils :as collectible.utils]
     [status-im.contexts.wallet.common.utils :as utils]
     [status-im.contexts.wallet.common.utils.networks :as network-utils]
+    [status-im.contexts.wallet.common.wizard.utils :as wizard-utils]
     [status-im.contexts.wallet.data-store :as data-store]
     [status-im.contexts.wallet.send.utils :as send-utils]
+    [status-im.contexts.wallet.sheets.network-selection.view :as network-selection]
     [taoensso.timbre :as log]
     [utils.money :as utils.money]
     [utils.number]
@@ -148,23 +150,16 @@
 (rf/reg-event-fx
  :wallet/select-send-address
  (fn [{:keys [db]} [{:keys [address recipient stack-id start-flow?]}]]
-   (let [[prefix to-address] (utils/split-prefix-and-address address)
-         testnet-enabled?    (get-in db [:profile/profile :test-networks-enabled?])
-         receiver-networks   (network-utils/resolve-receiver-networks
-                              {:prefix           prefix
-                               :testnet-enabled? testnet-enabled?})
-         collectible-tx?     (send-utils/tx-type-collectible?
-                              (-> db :wallet :ui :send :tx-type))
-         collectible         (when collectible-tx?
-                               (-> db :wallet :ui :send :collectible))
-         one-collectible?    (when collectible-tx?
-                               (= (collectible.utils/collectible-balance collectible) 1))]
+   (let [[_ to-address]   (utils/split-prefix-and-address address)
+         collectible-tx?  (send-utils/tx-type-collectible?
+                           (-> db :wallet :ui :send :tx-type))
+         collectible      (when collectible-tx?
+                            (-> db :wallet :ui :send :collectible))
+         one-collectible? (when collectible-tx?
+                            (= (collectible.utils/collectible-balance collectible) 1))]
      {:db (-> db
               (assoc-in [:wallet :ui :send :recipient] (or recipient address))
-              (assoc-in [:wallet :ui :send :to-address] to-address)
-              (assoc-in [:wallet :ui :send :address-prefix] prefix)
-              (assoc-in [:wallet :ui :send :receiver-preferred-networks] receiver-networks)
-              (assoc-in [:wallet :ui :send :receiver-networks] receiver-networks))
+              (assoc-in [:wallet :ui :send :to-address] to-address))
       :fx [(when (and collectible-tx? one-collectible?)
              [:dispatch [:wallet/start-get-suggested-routes {:amount 1}]])
            [:dispatch
@@ -182,14 +177,12 @@
 
 (rf/reg-event-fx
  :wallet/set-token-to-send
- (fn [{:keys [db]} [{:keys [token-symbol token stack-id start-flow? owners]} entry-point]]
+ (fn [{:keys [db]}
+      [{:keys [token-symbol token network stack-id start-flow? owners] :as params} entry-point]]
    ;; `token` is a map extracted from the sender, but in the wallet home page we don't know the
    ;; sender yet, so we only provide the `token-symbol`, later in
    ;; `:wallet/select-from-account` the `token` key will be set.
-   (let [{:keys [networks]}     token
-         receiver-networks      (get-in db [:wallet :ui :send :receiver-networks])
-         token-networks-ids     (map :chain-id networks)
-         unsupported-token?     (not-any? (set receiver-networks) token-networks-ids)
+   (let [{:keys [wallet]}       db
          unique-owner           (when (= (count owners) 1)
                                   (first owners))
          unique-owner-tokens    (get-in db [:wallet :accounts unique-owner :tokens])
@@ -197,17 +190,25 @@
                                     (when (and token-symbol unique-owner)
                                       (some #(when (= (:symbol %) token-symbol) %)
                                             unique-owner-tokens)))
+         view-id                (:view-id db)
+         root-screen?           (or (= view-id :wallet-stack) (nil? view-id))
+         multi-account-balance? (-> (utils/get-accounts-with-token-balance (:accounts wallet)
+                                                                           token)
+                                    (count)
+                                    (> 1))
          test-networks-enabled? (get-in db [:profile/profile :test-networks-enabled?])
          network-details        (-> (get-in db
                                             [:wallet :networks (if test-networks-enabled? :test :prod)])
-                                    (network-utils/sorted-networks-with-details))]
+                                    (network-utils/sorted-networks-with-details))
+         next-screen            (:screen-id (wizard-utils/wizard-find-next-screen db
+                                                                                  :wallet-send-flow
+                                                                                  stack-id))]
      (when (or token-data token-symbol)
        {:db (cond-> db
-              :always      (update-in [:wallet :ui :send]
+              network      (update-in [:wallet :ui :send]
                                       #(-> %
                                            (dissoc :collectible :tx-type)
-                                           (assoc :token-not-supported-in-receiver-networks?
-                                                  unsupported-token?)))
+                                           (assoc :network network)))
               token-symbol (assoc-in [:wallet :ui :send :token-symbol] token-symbol)
               token-data   (update-in [:wallet :ui :send]
                                       #(assoc %
@@ -216,20 +217,35 @@
                                                                          (network-utils/network-list
                                                                           token-data
                                                                           network-details))
-                                              :token-display-name (:symbol token-data)))
+                                              :token-display-name (:symbol token-data)
+                                              :token-symbol       (:symbol token-data)))
               unique-owner (assoc-in [:wallet :current-viewing-account-address] unique-owner)
               entry-point  (assoc-in [:wallet :ui :send :entry-point] entry-point))
-        :fx [[:dispatch [:wallet/stop-and-clean-suggested-routes]]
-             [:dispatch
-              ;; ^:flush-dom allows us to make sure the re-frame DB state is always synced
-              ;; before the navigation occurs, so the new screen is always rendered with
-              ;; the DB state set by this event.  By adding the metadata we are omitting
-              ;; a 1-frame blink when the screen is mounted.
-              ^:flush-dom
-              [:wallet/wizard-navigate-forward
-               {:current-screen stack-id
-                :start-flow?    start-flow?
-                :flow-id        :wallet-send-flow}]]]}))))
+        :fx (if (and (not unique-owner) multi-account-balance? root-screen?)
+              [[:dispatch [:open-modal :screen/wallet.select-from]]]
+              (if (or (= next-screen :screen/wallet.select-from) (some? network))
+                [[:dispatch [:wallet/stop-and-clean-suggested-routes]]
+                 [:dispatch
+                  ;; ^:flush-dom allows us to make sure the re-frame DB state is always synced
+                  ;; before the navigation occurs, so the new screen is always rendered with
+                  ;; the DB state set by this event.  By adding the metadata we are omitting
+                  ;; a 1-frame blink when the screen is mounted.
+                  ^:flush-dom
+                  [:wallet/wizard-navigate-forward
+                   {:current-screen stack-id
+                    :start-flow?    start-flow?
+                    :flow-id        :wallet-send-flow}]]]
+                [[:dispatch
+                  [:show-bottom-sheet
+                   {:content (fn []
+                               [network-selection/view
+                                {:token-symbol      (or token-symbol (:symbol token-data))
+                                 :source            :send
+                                 :on-select-network (fn [network]
+                                                      (rf/dispatch [:hide-bottom-sheet])
+                                                      (rf/dispatch
+                                                       [:wallet/set-token-to-send
+                                                        (assoc params :network network)]))}])}]]]))}))))
 
 (rf/reg-event-fx
  :wallet/edit-token-to-send
@@ -288,7 +304,7 @@
 
                               collectible
                               (str (:name collection-data) " #" collectible-id))
-         owner-address      (-> db :wallet :current-viewing-account-address)
+         owner-address      (-> collectible :ownership first :address)
          collectible-tx     (-> db
                                 (update-in [:wallet :ui :send] dissoc :token)
                                 (assoc-in [:wallet :ui :send :collectible] collectible)
@@ -404,89 +420,62 @@
 
 (rf/reg-event-fx :wallet/start-get-suggested-routes
  (fn [{:keys [db]} [{:keys [amount amount-out updated-token] :as args :or {amount-out "0"}}]]
-   (let [wallet-address (get-in db [:wallet :current-viewing-account-address])
+   (let [wallet-address                (get-in db [:wallet :current-viewing-account-address])
          {:keys [token tx-type collectible to-address
-                 receiver-networks disabled-from-chain-ids
-                 from-locked-amounts bridge-to-chain-id]
+                 network bridge-to-chain-id]
           :or   {token updated-token}} (get-in db [:wallet :ui :send])
-         test-networks-enabled? (get-in db [:profile/profile :test-networks-enabled?])
-         networks (get-in db [:wallet :networks (if test-networks-enabled? :test :prod)])
-         network-chain-ids (map :chain-id networks)
-         token-decimal (when token (:decimals token))
-         token-id (utils/format-token-id token collectible)
-         to-token-id ""
-         gas-rates constants/gas-rate-medium
-         to-hex (fn [v] (send-utils/amount-in-hex v (if token token-decimal 0)))
-         amount-in (to-hex amount)
-         amount-out (to-hex amount-out)
-         from-address wallet-address
-         disabled-to-chain-ids (if (= tx-type :tx/bridge)
-                                 (filter #(not= % bridge-to-chain-id) network-chain-ids)
-                                 (filter (fn [chain-id]
-                                           (not (some #(= chain-id %)
-                                                      receiver-networks)))
-                                         network-chain-ids))
-         from-locked-amount (update-vals from-locked-amounts to-hex)
-         send-type (case tx-type
-                     :tx/collectible-erc-721  constants/send-type-erc-721-transfer
-                     :tx/collectible-erc-1155 constants/send-type-erc-1155-transfer
-                     :tx/bridge               constants/send-type-bridge
-                     constants/send-type-transfer)
-         balances-per-chain (when token (:balances-per-chain token))
-         sender-token-available-networks-for-suggested-routes
-         (when token
-           (send-utils/token-available-networks-for-suggested-routes
-            {:balances-per-chain balances-per-chain
-             :disabled-chain-ids disabled-from-chain-ids
-             :only-with-balance? true}))
-         receiver-token-available-networks-for-suggested-routes
-         (when token
-           (send-utils/token-available-networks-for-suggested-routes
-            {:balances-per-chain balances-per-chain
-             :disabled-chain-ids disabled-from-chain-ids
-             :only-with-balance? false}))
-         token-networks-ids (when token (map #(:chain-id %) (:supported-networks token)))
-         sender-network-values (when sender-token-available-networks-for-suggested-routes
-                                 (send-utils/loading-network-amounts
-                                  {:valid-networks
-                                   (if (= tx-type :tx/bridge)
-                                     (remove #(= bridge-to-chain-id %)
-                                             sender-token-available-networks-for-suggested-routes)
-                                     sender-token-available-networks-for-suggested-routes)
-                                   :disabled-chain-ids disabled-from-chain-ids
-                                   :receiver-networks receiver-networks
-                                   :token-networks-ids token-networks-ids
-                                   :tx-type tx-type
-                                   :receiver? false}))
-         receiver-network-values (when receiver-token-available-networks-for-suggested-routes
-                                   (send-utils/loading-network-amounts
-                                    {:valid-networks
-                                     (if (= tx-type :tx/bridge)
-                                       (filter
-                                        #(= bridge-to-chain-id %)
-                                        receiver-token-available-networks-for-suggested-routes)
-                                       receiver-token-available-networks-for-suggested-routes)
-                                     :disabled-chain-ids disabled-from-chain-ids
-                                     :receiver-networks receiver-networks
-                                     :token-networks-ids token-networks-ids
-                                     :tx-type tx-type
-                                     :receiver? true}))
-         request-uuid (str (random-uuid))
-         params [{:uuid                 request-uuid
-                  :sendType             send-type
-                  :addrFrom             from-address
-                  :addrTo               to-address
-                  :amountIn             amount-in
-                  :amountOut            amount-out
-                  :tokenID              token-id
-                  :toTokenID            to-token-id
-                  :disabledFromChainIDs disabled-from-chain-ids
-                  :disabledToChainIDs   disabled-to-chain-ids
-                  :gasFeeMode           gas-rates
-                  :fromLockedAmount     from-locked-amount
-                  :username             (:username args)
-                  :publicKey            (:publicKey args)
-                  :packID               (:packID args)}]]
+         test-networks-enabled?        (get-in db [:profile/profile :test-networks-enabled?])
+         networks                      (get-in db
+                                               [:wallet :networks
+                                                (if test-networks-enabled? :test :prod)])
+         network-chain-ids             (map :chain-id networks)
+         token-decimal                 (when token (:decimals token))
+         token-id                      (utils/format-token-id token collectible)
+         to-token-id                   ""
+         gas-rates                     constants/gas-rate-medium
+         to-hex                        (fn [v] (send-utils/amount-in-hex v (if token token-decimal 0)))
+         amount-in                     (to-hex amount)
+         amount-out                    (to-hex amount-out)
+         from-address                  wallet-address
+         network-chain-id              (if collectible
+                                         (get-in collectible [:id :contract-id :chain-id])
+                                         (:chain-id network))
+         disabled-from-chain-ids       (filter #(not= % network-chain-id) network-chain-ids)
+         disabled-to-chain-ids         (filter #(not= %
+                                                      (if (= tx-type :tx/bridge)
+                                                        bridge-to-chain-id
+                                                        network-chain-id))
+                                               network-chain-ids)
+         send-type                     (case tx-type
+                                         :tx/collectible-erc-721  constants/send-type-erc-721-transfer
+                                         :tx/collectible-erc-1155 constants/send-type-erc-1155-transfer
+                                         :tx/bridge               constants/send-type-bridge
+                                         constants/send-type-transfer)
+         sender-network-values         (when (= tx-type :tx/bridge)
+                                         (send-utils/loading-network-amounts
+                                          {:networks  [network-chain-id]
+                                           :values    {network-chain-id amount}
+                                           :receiver? false}))
+         receiver-network-values       (when (= tx-type :tx/bridge)
+                                         (send-utils/loading-network-amounts
+                                          {:networks  [bridge-to-chain-id]
+                                           :receiver? true}))
+         request-uuid                  (str (random-uuid))
+         params                        [{:uuid                 request-uuid
+                                         :sendType             send-type
+                                         :addrFrom             from-address
+                                         :addrTo               to-address
+                                         :amountIn             amount-in
+                                         :amountOut            amount-out
+                                         :tokenID              token-id
+                                         :toTokenID            to-token-id
+                                         :disabledFromChainIDs disabled-from-chain-ids
+                                         :disabledToChainIDs   disabled-to-chain-ids
+                                         :gasFeeMode           gas-rates
+                                         :fromLockedAmount     {}
+                                         :username             (:username args)
+                                         :publicKey            (:publicKey args)
+                                         :packID               (:packID args)}]]
      (when (and to-address from-address amount-in token-id)
        {:db            (update-in db
                                   [:wallet :ui :send]
@@ -712,7 +701,7 @@
 
 (rf/reg-event-fx
  :wallet/select-from-account
- (fn [{db :db} [{:keys [address stack-id network-details start-flow?]}]]
+ (fn [{db :db} [{:keys [address stack-id network-details network start-flow?] :as params}]]
    (let [{:keys [token-symbol
                  tx-type]} (-> db :wallet :ui :send)
          token             (when token-symbol
@@ -724,22 +713,38 @@
                                       :networks (network-utils/network-list-with-positive-balance
                                                  token
                                                  network-details)
-                                      :supported-networks (network-utils/network-list token
-                                                                                      network-details)
+                                      :supported-networks (network-utils/network-list
+                                                           token
+                                                           network-details)
                                       :total-balance (utils/calculate-total-token-balance token))))
          bridge-tx?        (= tx-type :tx/bridge)
          flow-id           (if bridge-tx?
                              :wallet-bridge-flow
                              :wallet-send-flow)]
      {:db (cond-> db
+            network      (assoc-in [:wallet :ui :send :network] network)
             token-symbol (assoc-in [:wallet :ui :send :token] token)
             bridge-tx?   (assoc-in [:wallet :ui :send :to-address] address))
-      :fx [[:dispatch [:wallet/switch-current-viewing-account address]]
-           [:dispatch
-            [:wallet/wizard-navigate-forward
-             {:current-screen stack-id
-              :start-flow?    start-flow?
-              :flow-id        flow-id}]]]})))
+      :fx (if (some? network)
+            [[:dispatch [:wallet/switch-current-viewing-account address]]
+             [:dispatch
+              [:wallet/wizard-navigate-forward
+               {:current-screen stack-id
+                :start-flow?    start-flow?
+                :flow-id        flow-id}]]]
+            [[:dispatch [:dismiss-modal :screen/wallet.select-from]]
+             [:dispatch [:wallet/switch-current-viewing-account address]]
+             [:dispatch
+              [:show-bottom-sheet
+               {:content (fn []
+                           [network-selection/view
+                            {:token-symbol      (or token-symbol (:symbol token))
+                             :source            :send
+                             :on-select-network (fn [network]
+                                                  (rf/dispatch [:hide-bottom-sheet])
+                                                  (rf/dispatch
+                                                   [:wallet/select-from-account
+                                                    (assoc params :network network)]))}])}]]])})))
 
 (rf/reg-event-fx
  :wallet/transaction-confirmation-navigate-back

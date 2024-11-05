@@ -30,19 +30,16 @@
   (let [amount              (rf/sub [:wallet/send-total-amount-formatted])
         tx-type             (rf/sub [:wallet/wallet-send-tx-type])
         {:keys [full-name]} (rf/sub [:wallet/bridge-to-network-details])]
-    [quo/data-item
-     (cond-> {:container-style style/amount-data-item
-              :status          (if loading-routes? :loading :default)
-              :size            :small
-              :title           (i18n/label :t/recipient-gets)
-              :subtitle        amount}
-
-       (= tx-type :tx/bridge)
-       (assoc
-        :title-icon :i/info
-        :title      (i18n/label :t/bridged-to
-                                {:network full-name})
-        :on-press   show-bonder-fee-info))]))
+    (when (= tx-type :tx/bridge)
+      [quo/data-item
+       {:container-style style/amount-data-item
+        :status          (if loading-routes? :loading :default)
+        :size            :small
+        :title-icon      :i/info
+        :title           (i18n/label :t/bridged-to
+                                     {:network full-name})
+        :subtitle        amount
+        :on-press        show-bonder-fee-info}])))
 
 (defn view
   [{:keys [loading-routes? fees]}]
@@ -62,6 +59,6 @@
     {:container-style style/fees-data-item
      :status          (if loading-routes? :loading :default)
      :size            :small
-     :title           (i18n/label :t/fees)
+     :title           (i18n/label :t/max-fees)
      :subtitle        fees}]
    [received-amount {:loading-routes? loading-routes?}]])
