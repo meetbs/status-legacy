@@ -46,13 +46,18 @@
      {:type          summary-type
       :networks?     true
       :values        network-values
-      :account-props {:customization-color customization-color
-                      :size                32
-                      :emoji               emoji
-                      :type                :default
-                      :name                (or label address)
-                      :full-name           label
-                      :address             shortened-address}}]))
+      :account-props (cond-> {:customization-color customization-color
+                              :size                32
+                              :emoji               emoji
+                              :type                :default
+                              :name                (or label address)
+                              :full-name           label
+                              :address             shortened-address}
+
+                       (= recipient-type :address)
+                       (assoc :full-name  "0 x"
+                              :monospace? true
+                              :lowercase? true))}]))
 
 (defn from-summary
   []

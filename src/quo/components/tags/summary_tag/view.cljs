@@ -59,12 +59,15 @@
     - :image-source - resource - image to display on :network, :collectible and :user
     - :theme - :light / :dark"
   [{:keys [label customization-color type container-style]
-    :as   props
-    :or   {customization-color colors/neutral-80-opa-5}}]
-  (let [theme (quo.theme/use-theme)]
+    :as   props}]
+  (let [theme         (quo.theme/use-theme)
+        default-color (if (= theme :light)
+                        colors/neutral-80-opa-5
+                        colors/white-opa-5)
+        color         (or customization-color default-color)]
     [rn/view
      {:accessibility-label :container
-      :style               (merge (style/main (assoc props :customization-color customization-color)
+      :style               (merge (style/main (assoc props :customization-color color)
                                               theme)
                                   container-style)}
      [left-view props]
