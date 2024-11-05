@@ -68,7 +68,8 @@
 (defn- transaction-details
   []
   (let [route-loaded?             (seq (rf/sub [:wallet/send-route]))
-        loading-suggested-routes? (rf/sub [:wallet/wallet-send-loading-suggested-routes?])]
+        loading-suggested-routes? (rf/sub [:wallet/wallet-send-loading-suggested-routes?])
+        sending-collectible?      (rf/sub [:wallet/sending-collectible?])]
     [rn/view
      {:style (style/details-container
               {:loading-suggested-routes? loading-suggested-routes?
@@ -81,7 +82,8 @@
        [:<>
         [estimated-time-view]
         [max-fees-view]
-        [received-amount-view]]
+        (when-not sending-collectible?
+          [received-amount-view])]
 
        :else
        [quo/text {:style {:align-self :center}}
