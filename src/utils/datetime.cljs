@@ -160,15 +160,16 @@
 ;;;; Timestamp formatters
 (defn- to-str
   [ms old-fmt-fn yesterday-fmt-fn today-fmt-fn]
-  (let [date      (t.coerce/from-long ms)
-        ;; NOTE(edge-case): this is wrong, it uses the current timezone offset, regardless of DST.
-        local     (t/plus date time-zone-offset)
-        today     (t/minus (t/today-at-midnight) time-zone-offset)
-        yesterday (t/plus today (t/days -1))]
-    (cond
-      (t/before? date yesterday) (old-fmt-fn local)
-      (t/before? date today)     (yesterday-fmt-fn local)
-      :else                      (today-fmt-fn local))))
+  (if-let [date (t.coerce/from-long ms)]
+    (let [;; NOTE(edge-case): this is wrong, it uses the current timezone offset, regardless of DST.
+          local     (t/plus date time-zone-offset)
+          today     (t/minus (t/today-at-midnight) time-zone-offset)
+          yesterday (t/plus today (t/days -1))]
+      (cond
+        (t/before? date yesterday) (old-fmt-fn local)
+        (t/before? date today)     (yesterday-fmt-fn local)
+        :else                      (today-fmt-fn local)))
+    ""))
 
 (defn to-short-str
   [ms]

@@ -53,22 +53,18 @@
  (fn [[{:keys [chats]}] [_ community-id chat-id]]
    (get chats (string/replace chat-id community-id ""))))
 
-(re-frame/reg-sub
- :chats/home-list-chats
+(re-frame/reg-sub :chats/home-list-chats
  :<- [:chats/chats]
  :<- [:chats-home-list]
- :<- [:multiaccount/public-key]
- (fn [[chats active-chats my-public-key]]
-   (reduce #(if-let [item (get chats %2)]
-              (let [group-chat-member? (and (chat.events/group-chat? item)
-                                            (group-chats.db/member? my-public-key item))]
-                (conj %1
-                      (assoc item
-                             :group-chat-member?
-                             group-chat-member?)))
-              %1)
-           []
-           active-chats)))
+ (fn [[chats active-chats-ids]]
+   (->> active-chats-ids
+        (keep #(get chats %))
+        (sort-by :timestamp >)
+        (map (fn [{:keys [chat-id id public-key group-chat]}]
+               {:chat-id    chat-id
+                :group-chat group-chat
+                :id         id
+                :public-key public-key})))))
 
 (re-frame/reg-sub
  :chats/chat-by-id

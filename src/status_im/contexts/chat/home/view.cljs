@@ -23,12 +23,10 @@
   [_ index]
   #js {:length 56 :offset (* 56 index) :index index})
 
-(defn filter-and-sort-items-by-tab
+(defn filter-by-tab
   [tab items]
   (let [k (if (= tab :tab/groups) :group-chat :chat-id)]
-    (->> items
-         (filter k)
-         (sort-by :timestamp >))))
+    (filter k items)))
 
 (defn empty-state-content
   [theme]
@@ -56,7 +54,7 @@
 (defn chats
   [{:keys [theme selected-tab set-scroll-ref scroll-shared-value]}]
   (let [unfiltered-items (rf/sub [:chats/chats-stack-items])
-        items            (filter-and-sort-items-by-tab selected-tab unfiltered-items)
+        items            (filter-by-tab selected-tab unfiltered-items)
         on-scroll        (rn/use-callback
                           (fn [event]
                             (common.banner/set-scroll-shared-value
