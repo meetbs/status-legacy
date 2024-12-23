@@ -282,8 +282,9 @@
 
 (defn chat-list-item
   [{:keys [chat-id chat-type]
-    :as   item} theme]
-  (let [customization-color (rf/sub [:profile/customization-color])]
+    :as   item}]
+  (let [customization-color (rf/sub [:profile/customization-color])
+        theme               (quo.theme/use-theme)]
     [rn/touchable-highlight
      {:style          style/container
       :on-press       (open-chat chat-id)
