@@ -1,29 +1,52 @@
 (ns status-im.contexts.wallet.wallet-connect.utils.uri
-  (:require [react-native.wallet-connect :as wallet-connect]))
+  "Validating and parsing WalletConnect pairing URIs"
+  (:require [malli.util :as malli.util]
+            [react-native.wallet-connect :as wallet-connect]
+            [schema.core :as schema]
+            [utils.datetime :as datetime]))
+
+(def ?wc-uri
+  [:map
+   [:protocols :string]
+   [:topic :string]
+   [:version :int]
+   [:symKey :string]
+   [:relay :map]
+   [:methods [:maybe [:sequential :any]]]
+   [:expiryTimestamp :int]])
+
+(defn parse
+  [text-uri]
+  (wallet-connect/parse-uri text-uri))
+(schema/=> parse
+  [:=>
+   [:cat :string]
+   ?wc-uri])
 
 (defn version-supported?
-  [version]
-  (= version 2))
+  [uri]
+  (= 2 (:version uri)))
+(schema/=> version-supported?
+  [:=>
+   [:cat ?wc-uri]
+   :boolean])
 
-(defn- current-timestamp
-  []
-  (quot (.getTime (js/Date.)) 1000))
+(defn expired?
+  [uri]
+  (some-> uri
+          :expiryTimestamp
+          datetime/timestamp-expired?))
+(schema/=> expired?
+  [:=>
+   [:cat ?wc-uri]
+   [:maybe :boolean]])
 
-(defn timestamp-expired?
-  [expiry-timestamp]
-  (when expiry-timestamp
-    (> (current-timestamp) expiry-timestamp)))
-
-(defn valid-wc-uri?
-  [parsed-uri]
-  (let [{:keys [topic version]} parsed-uri]
-    (and (seq topic)
-         (number? version))))
-
-(defn valid-uri?
-  "Check if the uri is in the wallet-connect format.
-  At this stage, the uri might be expired or from an unsupported version"
-  [s]
-  (-> s
-      wallet-connect/parse-uri
-      valid-wc-uri?))
+(defn valid?
+  [uri]
+  (let [{:keys [topic version]} uri]
+    (boolean (and (seq topic)
+                  (number? version)))))
+(schema/=> valid?
+  [:=>
+   [:cat (malli.util/optional-keys ?wc-uri)]
+   [:maybe :boolean]])

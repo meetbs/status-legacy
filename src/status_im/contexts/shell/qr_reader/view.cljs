@@ -7,7 +7,6 @@
             [status-im.common.validation.general :as validators]
             [status-im.contexts.communities.events]
             [status-im.contexts.wallet.wallet-connect.utils.uri :as wc-uri]
-            [status-im.feature-flags :as ff]
             [utils.address :as utils-address]
             [utils.debounce :as debounce]
             [utils.ethereum.eip.eip681 :as eip681]
@@ -99,9 +98,7 @@
     ;; TODO: https://github.com/status-im/status-mobile/issues/18744
     nil
 
-    (and
-     (wc-uri/valid-uri? scanned-text)
-     (ff/enabled? ::ff/wallet.wallet-connect))
+    (-> wc-uri/parse wc-uri/valid? scanned-text)
     (handle-wallet-connect scanned-text)
 
     (url? scanned-text)

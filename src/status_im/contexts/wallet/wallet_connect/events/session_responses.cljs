@@ -4,7 +4,7 @@
             [status-im.constants :as constants]
             [status-im.contexts.wallet.wallet-connect.utils.data-store :as
              data-store]
-            [status-im.contexts.wallet.wallet-connect.utils.uri :as uri]
+            [status-im.contexts.wallet.wallet-connect.utils.session-event :as session-event]
             [taoensso.timbre :as log]
             [utils.i18n :as i18n]
             [utils.transforms :as transforms]))
@@ -14,9 +14,8 @@
  (fn [{:keys [db]} [password]]
    (let [event  (get-in db [:wallet-connect/current-request :event])
          method (data-store/get-request-method event)
-         screen (data-store/method-to-screen method)
-         expiry (get-in event [:params :request :expiryTimestamp])]
-     (if (uri/timestamp-expired? expiry)
+         screen (data-store/method-to-screen method)]
+     (if (session-event/expired? event)
        {:fx [[:dispatch
               [:toasts/upsert
                {:id   :new-wallet-account-created

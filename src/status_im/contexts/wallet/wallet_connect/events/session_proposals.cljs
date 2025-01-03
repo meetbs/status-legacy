@@ -5,6 +5,7 @@
             [status-im.contexts.wallet.wallet-connect.utils.data-store :as
              data-store]
             [status-im.contexts.wallet.wallet-connect.utils.networks :as networks]
+            [status-im.contexts.wallet.wallet-connect.utils.session-proposal :as session-proposal]
             [status-im.contexts.wallet.wallet-connect.utils.sessions :as sessions]
             [status-im.contexts.wallet.wallet-connect.utils.uri :as uri]
             [taoensso.timbre :as log]
@@ -23,37 +24,27 @@
 (rf/reg-event-fx
  :wallet-connect/on-scan-connection
  (fn [{:keys [db]} [scanned-text]]
-   (let [network-status     (:network/status db)
-         parsed-uri         (wallet-connect/parse-uri scanned-text)
-         version            (:version parsed-uri)
-         valid-wc-uri?      (uri/valid-wc-uri? parsed-uri)
-         expired?           (-> parsed-uri
-                                :expiryTimestamp
-                                uri/timestamp-expired?)
-         version-supported? (uri/version-supported? version)]
-     (if (or (not valid-wc-uri?)
-             (not version-supported?)
-             (= network-status :offline)
-             expired?)
+   (let [network-status (:network/status db)
+         parsed-uri     (wallet-connect/parse-uri scanned-text)
+         error-toast    (cond
+                          (= network-status :offline)
+                          (i18n/label :t/wallet-connect-no-internet-warning)
+
+                          (not (uri/valid? parsed-uri))
+                          (i18n/label :t/wallet-connect-wrong-qr)
+
+                          (uri/expired? parsed-uri)
+                          (i18n/label :t/wallet-connect-qr-expired)
+
+                          (uri/version-supported? parsed-uri)
+                          (i18n/label :t/wallet-connect-version-not-supported
+                                      {:version (:version parsed-uri)}))]
+     (if error-toast
        {:fx [[:dispatch
               [:toasts/upsert
                {:type  :negative
                 :theme :dark
-                :text  (cond (= network-status :offline)
-                             (i18n/label :t/wallet-connect-no-internet-warning)
-
-                             (not valid-wc-uri?)
-                             (i18n/label :t/wallet-connect-wrong-qr)
-
-                             expired?
-                             (i18n/label :t/wallet-connect-qr-expired)
-
-                             (not version-supported?)
-                             (i18n/label :t/wallet-connect-version-not-supported
-                                         {:version version})
-
-                             :else
-                             (i18n/label :t/something-went-wrong))}]]]}
+                :text  error-toast}]]]}
        {:fx [[:dispatch [:wallet-connect/pair scanned-text]]]}))))
 
 (rf/reg-event-fx
@@ -118,13 +109,10 @@
                                (map networks/chain-id->eip155)
                                vec)
          current-address  (get-in db [:wallet-connect/current-proposal :address])
-         network-status   (:network/status db)
-         expired?         (-> current-proposal
-                              (get-in [:params :expiryTimestamp])
-                              uri/timestamp-expired?)]
+         network-status   (:network/status db)]
      (if (= network-status :online)
        {:db (assoc-in db [:wallet-connect/current-proposal :response-sent?] true)
-        :fx [(if expired?
+        :fx [(if (session-proposal/expired? current-proposal)
                [:dispatch
                 [:toasts/upsert
                  {:id   :wallet-connect-proposal-expired

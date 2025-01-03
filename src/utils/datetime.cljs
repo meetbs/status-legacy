@@ -325,3 +325,7 @@
 (def ^:const go-default-time
   "Zero value for golang's time var"
   "0001-01-01T00:00:00Z")
+
+(defn timestamp-expired?
+  [ms]
+  (t/before? (to-date ms) (now)))
