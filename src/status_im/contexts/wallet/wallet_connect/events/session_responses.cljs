@@ -4,7 +4,7 @@
             [status-im.constants :as constants]
             [status-im.contexts.wallet.wallet-connect.utils.data-store :as
              data-store]
-            [status-im.contexts.wallet.wallet-connect.utils.session-event :as session-event]
+            [status-im.contexts.wallet.wallet-connect.utils.request :as session-event]
             [taoensso.timbre :as log]
             [utils.i18n :as i18n]
             [utils.transforms :as transforms]))

@@ -5,7 +5,7 @@
             [status-im.contexts.wallet.wallet-connect.utils.data-store :as
              data-store]
             [status-im.contexts.wallet.wallet-connect.utils.networks :as networks]
-            [status-im.contexts.wallet.wallet-connect.utils.session-proposal :as session-proposal]
+            [status-im.contexts.wallet.wallet-connect.utils.proposal :as proposal]
             [status-im.contexts.wallet.wallet-connect.utils.sessions :as sessions]
             [status-im.contexts.wallet.wallet-connect.utils.uri :as uri]
             [taoensso.timbre :as log]
@@ -82,13 +82,12 @@
 (rf/reg-event-fx
  :wallet-connect/show-session-networks-unsupported-toast
  (fn [{:keys [db]} [proposal]]
-   (let [{:keys [name url]} (data-store/get-session-dapp-metadata proposal)]
-     {:fx [[:dispatch
-            [:toasts/upsert
-             {:type  :negative
-              :theme (:theme db)
-              :text  (i18n/label :t/wallet-connect-networks-not-supported
-                                 {:dapp (data-store/compute-dapp-name name url)})}]]]})))
+   {:fx [[:dispatch
+          [:toasts/upsert
+           {:type  :negative
+            :theme (:theme db)
+            :text  (i18n/label :t/wallet-connect-networks-not-supported
+                               {:dapp (proposal/dapp-name proposal)})}]]]}))
 
 (rf/reg-event-fx
  :wallet-connect/reset-current-session-proposal
@@ -112,7 +111,7 @@
          network-status   (:network/status db)]
      (if (= network-status :online)
        {:db (assoc-in db [:wallet-connect/current-proposal :response-sent?] true)
-        :fx [(if (session-proposal/expired? current-proposal)
+        :fx [(if (proposal/expired? current-proposal)
                [:dispatch
                 [:toasts/upsert
                  {:id   :wallet-connect-proposal-expired

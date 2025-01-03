@@ -77,22 +77,6 @@
                                :origin     "https://lab.web3modal.com"
                                :isScam     false}}}})
 
-(h/deftest-sub :wallet-connect/session-proposer
-  [sub-name]
-  (testing "Return the session proposer public key and metadata"
-    (swap! rf-db/app-db
-      assoc-in
-      [:wallet-connect/current-proposal :request]
-      sample-session)
-
-    (let [proposer (rf/sub [sub-name])]
-      (is (= (-> proposer :publicKey)
-             (-> sample-session :params :proposer :publicKey)))
-
-      (is (= (-> proposer :metadata :url)
-
-             (-> sample-session :params :proposer :metadata :url))))))
-
 (h/deftest-sub :wallet-connect/session-proposer-name
   [sub-name]
   (testing "Return only the name of the session proposer"

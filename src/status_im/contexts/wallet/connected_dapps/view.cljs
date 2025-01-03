@@ -9,7 +9,7 @@
     [status-im.common.resources :as resources]
     [status-im.contexts.wallet.connected-dapps.disconnect-dapp.view :as disconnect-dapp]
     [status-im.contexts.wallet.connected-dapps.style :as style]
-    [status-im.contexts.wallet.wallet-connect.utils.data-store :as data-store]
+    [status-im.contexts.wallet.wallet-connect.utils.dapp :as dapp]
     [utils.i18n :as i18n]
     [utils.re-frame :as rf]
     [utils.string]))
@@ -107,17 +107,15 @@
           :content-container-style (style/dapps-list theme)
           :render-fn               (fn [{:keys [topic pairingTopic name url iconUrl]}]
                                      [quo/dapp
-                                      {:dapp                {:avatar
-                                                             (data-store/compute-dapp-icon-path
-                                                              iconUrl
-                                                              url)
-                                                             :name
-                                                             (data-store/compute-dapp-name
-                                                              name
-                                                              url)
-                                                             :value url
-                                                             :topic topic
-                                                             :pairing-topic pairingTopic
+                                      {:dapp                {:avatar              (dapp/compute-icon
+                                                                                   iconUrl
+                                                                                   url)
+                                                             :name                (dapp/compute-name
+                                                                                   name
+                                                                                   url)
+                                                             :value               url
+                                                             :topic               topic
+                                                             :pairing-topic       pairingTopic
                                                              :customization-color customization-color}
                                        :accessibility-label (str "dapp-" topic)
                                        :state               :default

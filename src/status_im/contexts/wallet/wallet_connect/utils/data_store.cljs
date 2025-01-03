@@ -1,31 +1,10 @@
 (ns status-im.contexts.wallet.wallet-connect.utils.data-store
   (:require
-    [clojure.string :as string]
     [status-im.constants :as constants]
     [status-im.contexts.wallet.common.utils :as wallet-utils]
     [status-im.contexts.wallet.common.utils.networks :as network-utils]
     utils.string
     [utils.transforms :as transforms]))
-
-(defn compute-dapp-name
-  "Sometimes dapps have no name or an empty name. Return url as name in that case"
-  [name url]
-  (if (seq name)
-    name
-    (when (seq url)
-      (-> url
-          utils.string/remove-trailing-slash
-          utils.string/remove-http-prefix
-          string/capitalize))))
-
-(defn compute-dapp-icon-path
-  "Some dapps have icons with relative paths, make paths absolute in those cases, send nil if icon is missing"
-  [icon-path url]
-  (when (and (seq icon-path)
-             (seq url))
-    (if (string/starts-with? icon-path "http")
-      icon-path
-      (str (utils.string/remove-trailing-slash url) icon-path))))
 
 (def method-to-screen
   {constants/wallet-connect-personal-sign-method        :screen/wallet-connect.sign-message
@@ -34,10 +13,6 @@
    constants/wallet-connect-eth-sign-typed-v4-method    :screen/wallet-connect.sign-message
    constants/wallet-connect-eth-send-transaction-method :screen/wallet-connect.send-transaction
    constants/wallet-connect-eth-sign-transaction-method :screen/wallet-connect.sign-transaction})
-
-(defn extract-native-call-signature
-  [data]
-  (-> data transforms/json->clj :result))
 
 (defn get-request-method
   [event]

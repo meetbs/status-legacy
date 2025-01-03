@@ -3,14 +3,13 @@
             [quo.core :as quo]
             [react-native.core :as rn]
             [status-im.contexts.wallet.wallet-connect.modals.common.header.style :as style]
-            [status-im.contexts.wallet.wallet-connect.utils.data-store :as
-             data-store]))
+            [status-im.contexts.wallet.wallet-connect.utils.dapp :as dapp-utils]))
 
 (defn view
   [{:keys [label dapp account]}]
   [rn/view {:style style/header-container}
    (let [{:keys [name iconUrl url]} dapp
-         image-source               (data-store/compute-dapp-icon-path iconUrl url)]
+         image-source               (dapp-utils/compute-icon iconUrl url)]
      [rn/view {:style style/dapp-container}
       [quo/summary-tag
        {:type         :dapp

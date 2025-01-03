@@ -18,6 +18,7 @@
 (defn parse
   [text-uri]
   (wallet-connect/parse-uri text-uri))
+
 (schema/=> parse
   [:=>
    [:cat :string]
@@ -26,6 +27,7 @@
 (defn version-supported?
   [uri]
   (= 2 (:version uri)))
+
 (schema/=> version-supported?
   [:=>
    [:cat ?wc-uri]
@@ -36,6 +38,7 @@
   (some-> uri
           :expiryTimestamp
           datetime/timestamp-expired?))
+
 (schema/=> expired?
   [:=>
    [:cat ?wc-uri]
@@ -46,6 +49,7 @@
   (let [{:keys [topic version]} uri]
     (boolean (and (seq topic)
                   (number? version)))))
+
 (schema/=> valid?
   [:=>
    [:cat (malli.util/optional-keys ?wc-uri)]

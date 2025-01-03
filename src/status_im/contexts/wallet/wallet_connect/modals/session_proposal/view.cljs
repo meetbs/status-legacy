@@ -7,22 +7,19 @@
     [react-native.core :as rn]
     [status-im.common.floating-button-page.view :as floating-button-page]
     [status-im.contexts.wallet.wallet-connect.modals.session-proposal.style :as style]
-    [status-im.contexts.wallet.wallet-connect.utils.data-store :as data-store]
     [utils.i18n :as i18n]
     [utils.re-frame :as rf]
     [utils.string]))
 
 (defn- dapp-metadata
   []
-  (let [proposer                 (rf/sub [:wallet-connect/session-proposer])
-        {:keys [icons name url]} (:metadata proposer)
-        first-icon               (first icons)
-        dapp-name                (data-store/compute-dapp-name name url)
-        profile-picture          (data-store/compute-dapp-icon-path first-icon url)]
+  (let [dapp-name (rf/sub [:wallet-connect/session-proposer-name])
+        dapp-icon (rf/sub [:wallet-connect/session-proposer-icon])
+        dapp-url  (rf/sub [:wallet-connect/session-proposer-url])]
     [:<>
      [rn/view {:style style/dapp-avatar}
       [quo/user-avatar
-       {:profile-picture profile-picture
+       {:profile-picture dapp-icon
         :size            :big
         :full-name       dapp-name}]]
      [quo/page-top
@@ -31,7 +28,7 @@
        :context-tag {:type    :icon
                      :size    32
                      :icon    :i/link
-                     :context url}}]]))
+                     :context dapp-url}}]]))
 
 (defn- approval-note
   []

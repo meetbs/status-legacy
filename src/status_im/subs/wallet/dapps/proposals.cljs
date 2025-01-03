@@ -1,7 +1,6 @@
 (ns status-im.subs.wallet.dapps.proposals
   (:require [re-frame.core :as rf]
-            [status-im.contexts.wallet.wallet-connect.utils.data-store :as
-             data-store]
+            [status-im.contexts.wallet.wallet-connect.utils.proposal :as proposal]
             [utils.string]))
 
 (rf/reg-sub
@@ -15,17 +14,22 @@
  :-> :session-networks)
 
 (rf/reg-sub
- :wallet-connect/session-proposer
+ :wallet-connect/session-proposer-name
  :<- [:wallet-connect/current-proposal-request]
  (fn [proposal]
-   (-> proposal :params :proposer)))
+   (proposal/dapp-name proposal)))
 
 (rf/reg-sub
- :wallet-connect/session-proposer-name
- :<- [:wallet-connect/session-proposer]
- (fn [proposer]
-   (let [{:keys [name url]} (-> proposer :metadata)]
-     (data-store/compute-dapp-name name url))))
+ :wallet-connect/session-proposer-icon
+ :<- [:wallet-connect/current-proposal-request]
+ (fn [proposal]
+   (proposal/dapp-icon proposal)))
+
+(rf/reg-sub
+ :wallet-connect/session-proposer-url
+ :<- [:wallet-connect/current-proposal-request]
+ (fn [proposal]
+   (proposal/dapp-url proposal)))
 
 (rf/reg-sub
  :wallet-connect/session-proposal-network-details
