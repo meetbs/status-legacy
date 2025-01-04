@@ -49,33 +49,19 @@
       (set/subset? chain-ids constants/sepolia-chain-ids)
       (set/subset? chain-ids constants/mainnet-chain-ids))))
 
-(defn get-proposal-networks
-  [proposal]
-  (let [required-namespaces (get-in proposal [:params :requiredNamespaces])
-        optional-namespaces (get-in proposal [:params :optionalNamespaces])]
-    (->> [required-namespaces optional-namespaces]
-         (map #(get-in % [:eip155 :chains]))
-         (apply concat)
-         (into #{}))))
-
-(defn proposal-networks-intersection
-  [proposal supported-networks]
-  (let [proposed-networks (get-proposal-networks proposal)]
-    (->> supported-networks
-         (filter #(->> %
-                       chain-id->eip155
-                       (contains? proposed-networks))))))
+(defn networks-intersection
+  [proposed-networks supported-networks]
+  (->> supported-networks
+       (filter #(->> %
+                     chain-id->eip155
+                     (contains? proposed-networks)))))
 
 (defn required-networks-supported?
-  [proposal supported-networks]
-  (let [supported-namespaces #{:eip155}
-        required-namespaces  (get-in proposal [:params :requiredNamespaces])]
-    (when (every? #(contains? supported-namespaces %)
-                  (keys required-namespaces))
-      (let [required-networks (get-in required-namespaces [:eip155 :chains])
-            supported-eip155  (set (map chain-id->eip155 supported-networks))]
-        (every? #(contains? supported-eip155 %)
-                required-networks)))))
+  [required-networks supported-networks]
+  (every? #(-> (map chain-id->eip155 supported-networks)
+               set
+               (contains? %))
+          required-networks))
 
 (defn get-networks-by-mode
   [db]

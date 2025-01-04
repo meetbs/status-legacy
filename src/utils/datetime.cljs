@@ -328,4 +328,7 @@
 
 (defn timestamp-expired?
   [ms]
-  (t/before? (to-date ms) (now)))
+  (-> ms
+      (* 1000)
+      to-date
+      (t/before? (now))))

@@ -1,36 +1,18 @@
 (ns status-im.contexts.wallet.wallet-connect.utils.data-store
   (:require
-    [status-im.constants :as constants]
     [status-im.contexts.wallet.common.utils :as wallet-utils]
     [status-im.contexts.wallet.common.utils.networks :as network-utils]
+    [status-im.contexts.wallet.wallet-connect.utils.request :as session-request]
     utils.string
     [utils.transforms :as transforms]))
 
-(def method-to-screen
-  {constants/wallet-connect-personal-sign-method        :screen/wallet-connect.sign-message
-   constants/wallet-connect-eth-sign-typed-method       :screen/wallet-connect.sign-message
-   constants/wallet-connect-eth-sign-method             :screen/wallet-connect.sign-message
-   constants/wallet-connect-eth-sign-typed-v4-method    :screen/wallet-connect.sign-message
-   constants/wallet-connect-eth-send-transaction-method :screen/wallet-connect.send-transaction
-   constants/wallet-connect-eth-sign-transaction-method :screen/wallet-connect.sign-transaction})
-
-(defn get-request-method
-  [event]
-  (get-in event [:params :request :method]))
-
-(defn get-request-params
-  [event]
-  (get-in event [:params :request :params]))
+(defn extract-native-call-signature
+  [data]
+  (-> data transforms/json->clj :result))
 
 (defn get-db-current-request-event
   [db]
   (get-in db [:wallet-connect/current-request :event]))
-
-(defn get-session-dapp-metadata
-  [proposal]
-  (let [metadata (get-in proposal [:params :proposer :metadata])
-        origin   (get-in proposal [:verifyContext :verified :origin])]
-    (or metadata {:url origin})))
 
 (defn get-current-request-dapp
   [request sessions]
@@ -53,7 +35,7 @@
   [db]
   (-> db
       get-db-current-request-event
-      get-request-params))
+      session-request/params))
 
 (defn get-total-connected-dapps
   [db]

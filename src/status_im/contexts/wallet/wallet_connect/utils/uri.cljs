@@ -7,13 +7,13 @@
 
 (def ?wc-uri
   [:map
-   [:protocols :string]
+   [:protocol :string]
    [:topic :string]
    [:version :int]
-   [:symKey :string]
+   [:symKey [:maybe :string]]
    [:relay :map]
-   [:methods [:maybe [:sequential :any]]]
-   [:expiryTimestamp :int]])
+   [:methods {:optional true} [:maybe [:sequential :any]]]
+   [:expiryTimestamp [:maybe :int]]])
 
 (defn parse
   [text-uri]

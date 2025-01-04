@@ -98,7 +98,7 @@
     ;; TODO: https://github.com/status-im/status-mobile/issues/18744
     nil
 
-    (-> wc-uri/parse wc-uri/valid? scanned-text)
+    (-> scanned-text wc-uri/parse wc-uri/valid?)
     (handle-wallet-connect scanned-text)
 
     (url? scanned-text)

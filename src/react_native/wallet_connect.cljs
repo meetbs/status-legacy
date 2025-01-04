@@ -4,7 +4,8 @@
     ["@walletconnect/utils" :as wc-utils]
     ["@walletconnect/web3wallet$default" :as Web3Wallet]
     [cljs-bean.core :as bean]
-    [oops.core :as oops]))
+    [oops.core :as oops]
+    [utils.transforms :as transforms]))
 
 (defn- wallet-connect-core
   [project-id]
@@ -34,7 +35,7 @@
 (defn parse-uri
   [uri]
   (-> (oops/ocall wc-utils "parseUri" uri)
-      (bean/->clj)))
+      transforms/js->clj))
 
 (defn respond-session-request
   [{:keys [web3-wallet topic id result error]}]

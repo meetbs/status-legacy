@@ -5,15 +5,14 @@
             [promesa.core :as promesa]
             [status-im.constants :as constants]
             [status-im.contexts.wallet.rpc :as wallet-rpc]
-            [status-im.contexts.wallet.wallet-connect.utils.data-store :as
-             data-store]
+            [status-im.contexts.wallet.wallet-connect.utils.request :as session-request]
             [status-im.contexts.wallet.wallet-connect.utils.rpc :as wallet-connect-rpc]
             [utils.money :as money]
             [utils.transforms :as transforms]))
 
 (defn transaction-request?
   [event]
-  (->> (data-store/get-request-method event)
+  (->> (session-request/method event)
        (contains? #{constants/wallet-connect-eth-send-transaction-method
                     constants/wallet-connect-eth-sign-transaction-method})))
 

@@ -2,9 +2,8 @@
   (:require [re-frame.core :as rf]
             [react-native.wallet-connect :as wallet-connect]
             [status-im.constants :as constants]
-            [status-im.contexts.wallet.wallet-connect.utils.data-store :as
-             data-store]
-            [status-im.contexts.wallet.wallet-connect.utils.request :as session-event]
+            [status-im.contexts.wallet.wallet-connect.utils.data-store :as data-store]
+            [status-im.contexts.wallet.wallet-connect.utils.request :as session-request]
             [taoensso.timbre :as log]
             [utils.i18n :as i18n]
             [utils.transforms :as transforms]))
@@ -12,17 +11,15 @@
 (rf/reg-event-fx
  :wallet-connect/respond-current-session
  (fn [{:keys [db]} [password]]
-   (let [event  (get-in db [:wallet-connect/current-request :event])
-         method (data-store/get-request-method event)
-         screen (data-store/method-to-screen method)]
-     (if (session-event/expired? event)
+   (let [event (get-in db [:wallet-connect/current-request :event])]
+     (if (session-request/expired? event)
        {:fx [[:dispatch
               [:toasts/upsert
                {:id   :new-wallet-account-created
                 :type :negative
                 :text (i18n/label :t/wallet-connect-request-expired)}]]
-             [:dispatch [:dismiss-modal screen]]]}
-       {:fx [(condp = method
+             [:dispatch [:dismiss-modal (session-request/screen event)]]]}
+       {:fx [(condp = (session-request/method event)
                constants/wallet-connect-personal-sign-method
                [:dispatch [:wallet-connect/respond-sign-message password :personal-sign]]
 
@@ -99,7 +96,7 @@
  :wallet-connect/on-sign-error
  (fn [{:keys [db]} [error]]
    (let [{:keys [raw-data address event]} (get db :wallet-connect/current-request)
-         method                           (data-store/get-request-method event)]
+         method                           (session-request/method event)]
      (log/error "Failed to sign Wallet Connect request"
                 {:error                error
                  :address              address
@@ -118,7 +115,7 @@
  (fn [{:keys [db]} [{:keys [request result error]}]]
    (when-let [{:keys [id topic] :as event} (or request
                                                (get-in db [:wallet-connect/current-request :event]))]
-     (let [method      (data-store/get-request-method event)
+     (let [method      (session-request/method event)
            web3-wallet (get db :wallet-connect/web3-wallet)]
        {:db (assoc-in db [:wallet-connect/current-request :response-sent?] true)
         :fx [[:effects.wallet-connect/respond-session-request
@@ -154,15 +151,14 @@
  (fn [{:keys [db]} _]
    (let [screen (-> db
                     (get-in [:wallet-connect/current-request :event])
-                    data-store/get-request-method
-                    data-store/method-to-screen)]
+                    session-request/screen)]
      {:fx [[:dispatch [:dismiss-modal screen]]]})))
 
 (rf/reg-event-fx
  :wallet-connect/finish-session-request
  (fn [{:keys [db]} [result]]
    (let [event      (get-in db [:wallet-connect/current-request :event])
-         method     (data-store/get-request-method event)
+         method     (session-request/method event)
          toast-text (condp contains? method
                       constants/wallet-connect-message-signing-methods
                       (i18n/label :t/wallet-connect-message-request-success-toast)
@@ -192,7 +188,7 @@
  :wallet-connect/on-request-modal-dismissed
  (fn [{:keys [db]}]
    (let [{:keys [response-sent? event] :as request} (get db :wallet-connect/current-request)
-         method                                     (data-store/get-request-method event)
+         method                                     (session-request/method event)
          dapp                                       (->> (get db :wallet-connect/sessions)
                                                          (data-store/get-current-request-dapp request)
                                                          :name)]

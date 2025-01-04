@@ -6,6 +6,7 @@
             [status-im.contexts.wallet.wallet-connect.utils.data-store :as
              data-store]
             [status-im.contexts.wallet.wallet-connect.utils.networks :as networks]
+            [status-im.contexts.wallet.wallet-connect.utils.request :as session-request]
             [status-im.contexts.wallet.wallet-connect.utils.transactions :as transactions]
             [status-im.contexts.wallet.wallet-connect.utils.typed-data :as typed-data]
             [taoensso.timbre :as log]
@@ -16,18 +17,16 @@
 (rf/reg-event-fx
  :wallet-connect/show-request-modal
  (fn [{:keys [db]}]
-   (let [event  (get-in db [:wallet-connect/current-request :event])
-         method (data-store/get-request-method event)
-         screen (data-store/method-to-screen method)]
+   (let [screen (-> (get-in db [:wallet-connect/current-request :event])
+                    session-request/screen)]
      (if screen
        {:fx [[:dispatch [:open-modal screen]]]}
        (log/error "Didn't find screen for Wallet Connect method"
-                  {:method method
-                   :event  :wallet-connect/process-session-request})))))
+                  {:event :wallet-connect/process-session-request})))))
 (rf/reg-event-fx
  :wallet-connect/process-session-request
  (fn [{:keys [db]} [event]]
-   (let [method         (data-store/get-request-method event)
+   (let [method         (session-request/method event)
          existing-event (get-in db [:wallet-connect/current-request :event])]
      (log/info "Processing Wallet Connect session request" method)
      ;; NOTE: make sure we don't show two requests at the same time
@@ -102,7 +101,7 @@
  :wallet-connect/process-eth-send-transaction
  (fn [{:keys [db]} [{:keys [on-success]}]]
    (let [event    (data-store/get-db-current-request-event db)
-         tx       (-> event data-store/get-request-params first)
+         tx       (-> event session-request/params first)
          chain-id (-> event
                       (get-in [:params :chainId])
                       networks/eip155->chain-id)]
@@ -120,7 +119,7 @@
  :wallet-connect/process-eth-sign-transaction
  (fn [{:keys [db]}]
    (let [event    (data-store/get-db-current-request-event db)
-         tx       (-> event data-store/get-request-params first)
+         tx       (-> event session-request/params first)
          chain-id (-> event
                       (get-in [:params :chainId])
                       networks/eip155->chain-id)]
@@ -190,7 +189,7 @@
  :wallet-connect/on-processing-error
  (fn [{:keys [db]} [error]]
    (let [{:keys [address event]} (get db :wallet-connect/current-request)
-         method                  (data-store/get-request-method event)]
+         method                  (session-request/method event)]
      (log/error "Failed to process Wallet Connect request"
                 {:error                error
                  :address              address

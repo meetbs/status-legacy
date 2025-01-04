@@ -4,6 +4,7 @@
             [status-im.contexts.wallet.wallet-connect.utils.data-store :as
              data-store]
             [status-im.contexts.wallet.wallet-connect.utils.networks :as networks]
+            [status-im.contexts.wallet.wallet-connect.utils.request :as session-request]
             [status-im.contexts.wallet.wallet-connect.utils.typed-data :as typed-data]
             [utils.string]))
 
@@ -23,7 +24,7 @@
  (fn [request]
    (-> request
        :event
-       data-store/get-request-method)))
+       session-request/method)))
 
 (rf/reg-sub
  :wallet-connect/current-request-account-details

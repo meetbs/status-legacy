@@ -1,11 +1,10 @@
 (ns status-im.contexts.wallet.wallet-connect.events.session-proposals
   (:require [clojure.string :as string]
             [re-frame.core :as rf]
-            [react-native.wallet-connect :as wallet-connect]
             [status-im.contexts.wallet.wallet-connect.utils.data-store :as
              data-store]
             [status-im.contexts.wallet.wallet-connect.utils.networks :as networks]
-            [status-im.contexts.wallet.wallet-connect.utils.proposal :as proposal]
+            [status-im.contexts.wallet.wallet-connect.utils.proposal :as session-proposal]
             [status-im.contexts.wallet.wallet-connect.utils.sessions :as sessions]
             [status-im.contexts.wallet.wallet-connect.utils.uri :as uri]
             [taoensso.timbre :as log]
@@ -25,7 +24,7 @@
  :wallet-connect/on-scan-connection
  (fn [{:keys [db]} [scanned-text]]
    (let [network-status (:network/status db)
-         parsed-uri     (wallet-connect/parse-uri scanned-text)
+         parsed-uri     (uri/parse scanned-text)
          error-toast    (cond
                           (= network-status :offline)
                           (i18n/label :t/wallet-connect-no-internet-warning)
@@ -36,7 +35,7 @@
                           (uri/expired? parsed-uri)
                           (i18n/label :t/wallet-connect-qr-expired)
 
-                          (uri/version-supported? parsed-uri)
+                          (not (uri/version-supported? parsed-uri))
                           (i18n/label :t/wallet-connect-version-not-supported
                                       {:version (:version parsed-uri)}))]
      (if error-toast
@@ -57,8 +56,9 @@
          available-accounts               (sessions/filter-operable-accounts (vals accounts))
          latest-connected-account-address (sessions/latest-connected-account-address sessions)
          networks                         (networks/get-networks-by-mode db)
-         session-networks                 (networks/proposal-networks-intersection proposal networks)
-         required-networks-supported?     (networks/required-networks-supported? proposal networks)]
+         session-networks                 (session-proposal/networks-intersection proposal networks)
+         required-networks-supported?     (session-proposal/required-networks-supported? proposal
+                                                                                         networks)]
      (if (and (not-empty session-networks) required-networks-supported?)
        {:db (update db
                     :wallet-connect/current-proposal assoc
@@ -87,7 +87,7 @@
            {:type  :negative
             :theme (:theme db)
             :text  (i18n/label :t/wallet-connect-networks-not-supported
-                               {:dapp (proposal/dapp-name proposal)})}]]]}))
+                               {:dapp (session-proposal/dapp-name proposal)})}]]]}))
 
 (rf/reg-event-fx
  :wallet-connect/reset-current-session-proposal
@@ -111,7 +111,7 @@
          network-status   (:network/status db)]
      (if (= network-status :online)
        {:db (assoc-in db [:wallet-connect/current-proposal :response-sent?] true)
-        :fx [(if (proposal/expired? current-proposal)
+        :fx [(if (session-proposal/expired? current-proposal)
                [:dispatch
                 [:toasts/upsert
                  {:id   :wallet-connect-proposal-expired
@@ -160,11 +160,9 @@
  (fn [{:keys [db]} [proposal]]
    (let [web3-wallet                      (get db :wallet-connect/web3-wallet)
          {:keys [request response-sent?]} (:wallet-connect/current-proposal db)
-         networks                         (networks/get-proposal-networks (or proposal request))
-         rejected?                        (nil? proposal)
-         dapp-name                        (-> (data-store/get-session-dapp-metadata (or proposal
-                                                                                        request))
-                                              :name)]
+         networks                         (session-proposal/networks (or proposal request))
+         dapp-name                        (session-proposal/dapp-name (or proposal request))
+         rejected?                        (nil? proposal)]
      {:fx (concat
            (when-not response-sent?
              [[:effects.wallet-connect/reject-session-proposal
