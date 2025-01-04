@@ -8,14 +8,14 @@
 
 (deftest get-current-request-dapp-test
   (testing "returns the correct dapp based on the request's origin"
-    (let [request  {:event {:verifyContext {:verified {:origin "https://dapp.com"}}}}
+    (let [request  {:verifyContext {:verified {:origin "https://dapp.com"}}}
           sessions [{:url "https://dapp.com"}
                     {:url "https://anotherdapp.com"}]]
       (is (= {:url "https://dapp.com"}
              (sut/get-current-request-dapp request sessions)))))
 
   (testing "returns nil if no matching dapp is found"
-    (let [request  {:event {:verifyContext {:verified {:origin "https://dapp.com"}}}}
+    (let [request  {:verifyContext {:verified {:origin "https://dapp.com"}}}
           sessions [{:url "https://anotherdapp.com"}]]
       (is (nil? (sut/get-current-request-dapp request sessions))))))
 

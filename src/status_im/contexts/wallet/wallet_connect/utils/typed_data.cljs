@@ -85,9 +85,8 @@
       data-chain-id)))
 
 (defn sign
-  [password address data chain-id-eip155 version]
-  (let [legacy?  (= version :v1)
-        chain-id (networks/eip155->chain-id chain-id-eip155)]
+  [password address data chain-id version]
+  (let [legacy? (= version :v1)]
     (wallet-rpc/safe-sign-typed-data data
                                      address
                                      password

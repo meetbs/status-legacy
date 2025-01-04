@@ -15,8 +15,8 @@
   (get-in db [:wallet-connect/current-request :event]))
 
 (defn get-current-request-dapp
-  [request sessions]
-  (let [dapp-url (get-in request [:event :verifyContext :verified :origin])]
+  [event sessions]
+  (let [dapp-url (session-request/url event)]
     (->> sessions
          (filter (fn [session]
                    (= (utils.string/remove-trailing-slash dapp-url)

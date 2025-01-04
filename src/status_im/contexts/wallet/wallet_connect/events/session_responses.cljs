@@ -11,7 +11,7 @@
 (rf/reg-event-fx
  :wallet-connect/respond-current-session
  (fn [{:keys [db]} [password]]
-   (let [event (get-in db [:wallet-connect/current-request :event])]
+   (let [event (data-store/get-db-current-request-event db)]
      (if (session-request/expired? event)
        {:fx [[:dispatch
               [:toasts/upsert
@@ -54,7 +54,7 @@
  :wallet-connect/respond-sign-typed-data
  (fn [{:keys [db]} [password typed-data-version]]
    (let [{:keys [address raw-data event]} (get db :wallet-connect/current-request)
-         chain-id                         (get-in event [:params :chainId])]
+         chain-id                         (session-request/chain event)]
      {:fx [[:effects.wallet-connect/sign-typed-data
             {:password   password
              :address    address
@@ -67,8 +67,9 @@
 (rf/reg-event-fx
  :wallet-connect/respond-send-transaction-data
  (fn [{:keys [db]} [password]]
-   (let [{:keys [chain-id raw-data address]} (get db :wallet-connect/current-request)
-         {:keys [tx-hash tx-args]}           raw-data]
+   (let [{:keys [raw-data address event]} (get db :wallet-connect/current-request)
+         {:keys [tx-hash tx-args]}        raw-data
+         chain-id                         (session-request/chain event)]
      {:fx [[:effects.wallet-connect/send-transaction
             {:password   password
              :address    address
@@ -114,7 +115,7 @@
  :wallet-connect/send-response
  (fn [{:keys [db]} [{:keys [request result error]}]]
    (when-let [{:keys [id topic] :as event} (or request
-                                               (get-in db [:wallet-connect/current-request :event]))]
+                                               (data-store/get-db-current-request-event db))]
      (let [method      (session-request/method event)
            web3-wallet (get db :wallet-connect/web3-wallet)]
        {:db (assoc-in db [:wallet-connect/current-request :response-sent?] true)
@@ -137,13 +138,14 @@
 (rf/reg-event-fx
  :wallet-connect/redirect-to-dapp
  (fn [{:keys [db]} [url]]
-   (let [redirect-url (or url
-                          (->> (get db :wallet-connect/current-request)
-                               (data-store/get-current-request-dapp
-                                (get db :wallet-connect/sessions))
-                               :sessionJson
-                               transforms/json->clj
-                               data-store/get-dapp-redirect-url))]
+   (let [sessions     (get db :wallet-connect/sessions)
+         redirect-url (or url
+                          (-> db
+                              data-store/get-db-current-request-event
+                              (data-store/get-current-request-dapp sessions)
+                              :sessionJson
+                              transforms/json->clj
+                              data-store/get-dapp-redirect-url))]
      {:fx [[:effects/open-url redirect-url]]})))
 
 (rf/reg-event-fx
@@ -187,11 +189,11 @@
 (rf/reg-event-fx
  :wallet-connect/on-request-modal-dismissed
  (fn [{:keys [db]}]
-   (let [{:keys [response-sent? event] :as request} (get db :wallet-connect/current-request)
-         method                                     (session-request/method event)
-         dapp                                       (->> (get db :wallet-connect/sessions)
-                                                         (data-store/get-current-request-dapp request)
-                                                         :name)]
+   (let [{:keys [response-sent? event]} (get db :wallet-connect/current-request)
+         method                         (session-request/method event)
+         dapp                           (->> (get db :wallet-connect/sessions)
+                                             (data-store/get-current-request-dapp event)
+                                             :name)]
      {:fx (concat
            (when-not response-sent?
              [[:dispatch

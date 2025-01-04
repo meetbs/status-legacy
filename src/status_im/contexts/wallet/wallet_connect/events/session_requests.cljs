@@ -12,22 +12,26 @@
             [taoensso.timbre :as log]
             [utils.i18n :as i18n]
             [utils.re-frame :as rf]
-            [utils.transforms :as transforms]))
+            [utils.transforms :as transforms]
+            [cljs.pprint :as pprint]))
 
 (rf/reg-event-fx
  :wallet-connect/show-request-modal
  (fn [{:keys [db]}]
-   (let [screen (-> (get-in db [:wallet-connect/current-request :event])
+   (let [screen (-> db
+                    data-store/get-db-current-request-event
                     session-request/screen)]
      (if screen
        {:fx [[:dispatch [:open-modal screen]]]}
        (log/error "Didn't find screen for Wallet Connect method"
                   {:event :wallet-connect/process-session-request})))))
+
 (rf/reg-event-fx
  :wallet-connect/process-session-request
  (fn [{:keys [db]} [event]]
+   (pprint/pprint event)
    (let [method         (session-request/method event)
-         existing-event (get-in db [:wallet-connect/current-request :event])]
+         existing-event (data-store/get-db-current-request-event db)]
      (log/info "Processing Wallet Connect session request" method)
      ;; NOTE: make sure we don't show two requests at the same time
      (when-not existing-event
@@ -94,7 +98,6 @@
                      :address      address
                      :raw-data     prepared-tx
                      :transaction  tx
-                     :chain-id     chain-id
                      :display-data display-data)})))
 
 (rf/reg-event-fx
@@ -102,9 +105,7 @@
  (fn [{:keys [db]} [{:keys [on-success]}]]
    (let [event    (data-store/get-db-current-request-event db)
          tx       (-> event session-request/params first)
-         chain-id (-> event
-                      (get-in [:params :chainId])
-                      networks/eip155->chain-id)]
+         chain-id (session-request/chain event)]
      (when tx
        {:fx [[:effects.wallet-connect/prepare-transaction
               {:tx         tx
@@ -120,9 +121,7 @@
  (fn [{:keys [db]}]
    (let [event    (data-store/get-db-current-request-event db)
          tx       (-> event session-request/params first)
-         chain-id (-> event
-                      (get-in [:params :chainId])
-                      networks/eip155->chain-id)]
+         chain-id (session-request/chain event)]
      {:fx [[:effects.wallet-connect/prepare-transaction
             {:tx         tx
              :chain-id   chain-id
@@ -134,9 +133,9 @@
  (fn [{:keys [db]}]
    (try
      (let [[address raw-data] (data-store/get-db-current-request-params db)
-           session-chain-id   (-> (data-store/get-db-current-request-event db)
-                                  (get-in [:params :chainId])
-                                  networks/eip155->chain-id)
+           session-chain-id   (-> db
+                                  data-store/get-db-current-request-event
+                                  session-request/chain)
            typed-data         (-> raw-data
                                   transforms/js-parse
                                   transforms/js->clj)
@@ -188,11 +187,10 @@
 (rf/reg-event-fx
  :wallet-connect/on-processing-error
  (fn [{:keys [db]} [error]]
-   (let [{:keys [address event]} (get db :wallet-connect/current-request)
-         method                  (session-request/method event)]
+   (let [event  (data-store/get-db-current-request-event db)
+         method (session-request/method event)]
      (log/error "Failed to process Wallet Connect request"
                 {:error                error
-                 :address              address
                  :method               method
                  :wallet-connect-event event
                  :event                :wallet-connect/on-processing-error})

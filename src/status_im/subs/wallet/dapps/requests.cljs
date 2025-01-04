@@ -41,15 +41,17 @@
  :<- [:wallet-connect/current-request]
  :<- [:wallet-connect/sessions]
  (fn [[request sessions]]
-   (data-store/get-current-request-dapp request sessions)))
+   (-> request
+       :event
+       (data-store/get-current-request-dapp sessions))))
 
 (rf/reg-sub
  :wallet-connect/chain-id
  :<- [:wallet-connect/current-request]
  (fn [request]
    (-> request
-       (get-in [:event :params :chainId])
-       (networks/eip155->chain-id))))
+       :event
+       session-request/chain)))
 
 (rf/reg-sub
  :wallet-connect/current-request-network
