@@ -4,7 +4,7 @@
     [react-native.wallet-connect :as wallet-connect]
     [status-im.config :as config]
     [status-im.constants :as constants]
-    [status-im.contexts.wallet.wallet-connect.utils.sessions :as sessions]
+    [status-im.contexts.wallet.wallet-connect.utils.session :as session]
     [status-im.contexts.wallet.wallet-connect.utils.signing :as signing]
     [status-im.contexts.wallet.wallet-connect.utils.transactions :as transactions]
     [status-im.contexts.wallet.wallet-connect.utils.typed-data :as typed-data]
@@ -44,14 +44,14 @@
 (rf/reg-fx
  :effects.wallet-connect/disconnect
  (fn [{:keys [web3-wallet topic on-success on-fail]}]
-   (-> (sessions/disconnect web3-wallet topic)
+   (-> (session/disconnect web3-wallet topic)
        (promesa/then on-success)
        (promesa/catch on-fail))))
 
 (rf/reg-fx
  :effects.wallet-connect/approve-session
  (fn [{:keys [web3-wallet proposal-request session-networks address on-success on-fail]}]
-   (-> (sessions/approve
+   (-> (session/approve
         {:web3-wallet      web3-wallet
          :proposal-request proposal-request
          :address          address
@@ -145,6 +145,6 @@
 (rf/reg-fx
  :effects.wallet-connect/get-sessions
  (fn [{:keys [web3-wallet addresses online? on-success on-error]}]
-   (-> (sessions/get-sessions web3-wallet addresses online?)
+   (-> (session/get-sessions web3-wallet addresses online?)
        (promesa/then on-success)
        (promesa/catch on-error))))

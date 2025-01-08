@@ -3,9 +3,10 @@
             [status-im.contexts.wallet.wallet-connect.utils.data-store :as
              data-store]
             [status-im.contexts.wallet.wallet-connect.utils.networks :as networks]
-            [status-im.contexts.wallet.wallet-connect.utils.sessions :as sessions]
+            [status-im.contexts.wallet.wallet-connect.utils.session :as session-utils]
             [taoensso.timbre :as log]
-            [utils.i18n :as i18n]))
+            [utils.i18n :as i18n]
+            [status-im.contexts.wallet.common.utils.account :as account-utils]))
 
 (rf/reg-event-fx
  :wallet-connect/on-session-delete
@@ -58,7 +59,7 @@
  (fn [{:keys [db]}]
    (let [addresses (->> (get-in db [:wallet :accounts])
                         vals
-                        sessions/filter-operable-accounts
+                        account-utils/filter-operable
                         (map :address))]
      (if (not (seq addresses))
        ;; NOTE: Re-trying to get active sessions if accounts weren't loaded yet during
@@ -94,7 +95,7 @@
                 :wallet-connect/sessions
                 (fn [sessions]
                   (->> new-session
-                       sessions/sdk-session->db-session
+                       session-utils/session->db
                        (conj sessions))))}))
 
 (rf/reg-event-fx

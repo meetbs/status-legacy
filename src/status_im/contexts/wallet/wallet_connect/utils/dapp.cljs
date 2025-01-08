@@ -22,3 +22,12 @@
     (if (string/starts-with? icon-path "http")
       icon-path
       (str (utils.string/remove-trailing-slash url) icon-path))))
+
+(defn best-icon
+  "Find the icon format from the provided list that can be rendered (prefer images)"
+  [icons]
+  (let [image-extensions [".png" ".jpg" ".jpeg"]
+        image?           (fn [icon]
+                           (some #(string/ends-with? icon %) image-extensions))]
+    (or (first (filter image? icons))
+        (first icons))))

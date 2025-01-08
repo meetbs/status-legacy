@@ -75,18 +75,10 @@
    [:cat ?proposal]
    [:maybe :string]])
 
-(defn- find-best-icon
-  [icons]
-  (let [image-extensions [".png" ".jpg" ".jpeg"]
-        image?           (fn [icon]
-                           (some #(string/ends-with? icon %) image-extensions))]
-    (or (first (filter image? icons))
-        (first icons))))
-
 (defn dapp-icon
   [proposal]
   (let [{:keys [icons url]} (-> proposal dapp-metadata)
-        icon                (find-best-icon icons)]
+        icon                (dapp-utils/best-icon icons)]
     (dapp-utils/compute-icon icon url)))
 
 (schema/=> dapp-icon

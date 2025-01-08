@@ -3,9 +3,10 @@
             [re-frame.core :as rf]
             [status-im.contexts.wallet.wallet-connect.utils.data-store :as
              data-store]
+            [status-im.contexts.wallet.common.utils.account :as account-utils]
             [status-im.contexts.wallet.wallet-connect.utils.networks :as networks]
             [status-im.contexts.wallet.wallet-connect.utils.proposal :as session-proposal]
-            [status-im.contexts.wallet.wallet-connect.utils.sessions :as sessions]
+            [status-im.contexts.wallet.wallet-connect.utils.session :as sessions]
             [status-im.contexts.wallet.wallet-connect.utils.uri :as uri]
             [taoensso.timbre :as log]
             [utils.i18n :as i18n]))
@@ -53,7 +54,7 @@
    (let [accounts                         (get-in db [:wallet :accounts])
          current-viewing-address          (get-in db [:wallet :current-viewing-account-address])
          sessions                         (get db :wallet-connect/sessions)
-         available-accounts               (sessions/filter-operable-accounts (vals accounts))
+         available-accounts               (-> accounts vals account-utils/filter-operable)
          latest-connected-account-address (sessions/latest-connected-account-address sessions)
          networks                         (networks/get-networks-by-mode db)
          session-networks                 (session-proposal/networks-intersection proposal networks)

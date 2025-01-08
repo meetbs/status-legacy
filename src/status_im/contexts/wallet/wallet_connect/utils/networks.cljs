@@ -17,10 +17,6 @@
       last
       edn/read-string))
 
-(defn format-eip155-address
-  [address chain-id]
-  (str chain-id ":" address))
-
 (defn- add-full-testnet-name
   "Updates the `:full-name` key with the full testnet name if using testnet `:chain-id`.\n
   e.g. `{:full-name \"Mainnet\"}` -> `{:full-name \"Mainnet Sepolia\"`}`"
