@@ -1,6 +1,6 @@
 { callPackage, lib, buildGoPackage
 , androidPkgs, openjdk, gomobile, xcodeWrapper, removeReferencesTo
-, go-bindata, mockgen, protobuf3_20, protoc-gen-go
+, go-bindata, mockgen, protobuf3_20, protoc-gen-go, git, cargo, which
 , meta
 , source
 , platform ? "android"
@@ -29,7 +29,7 @@ in buildGoPackage rec {
 
   extraSrcPaths = [ gomobile ];
   nativeBuildInputs = [
-    gomobile removeReferencesTo go-bindata mockgen protoc-gen-go protobuf3_20
+    gomobile removeReferencesTo go-bindata mockgen protoc-gen-go protobuf3_20 cargo git which
   ] ++ optional isAndroid openjdk
     ++ optional isIOS xcodeWrapper;
 
@@ -50,6 +50,12 @@ in buildGoPackage rec {
     echo 'Generate static files'
     pushd go/src/$goPackagePath
     make generate SHELL=$SHELL GO111MODULE=on GO_GENERATE_CMD='go generate'
+    cd third_party/nwaku
+    make clean
+    make V=1
+    ls ${androidPkgs.ndk}
+    export ANDROID_NDK_HOME="${androidPkgs.ndk}"
+    make libwaku-android SHELL=$SHELL 
     popd
   '';
 
@@ -62,7 +68,7 @@ in buildGoPackage rec {
       -target=${concatStringsSep "," targets} \
       ${optionalString isAndroid "-androidapi=${platformVersion}" } \
       ${optionalString isIOS "-iosversion=${platformVersion}" } \
-     -tags='${optionalString isIOS "nowatchdog"} gowaku_skip_migrations gowaku_no_rln' \
+     -tags='${optionalString isIOS "nowatchdog"} use_nwaku gowaku_skip_migrations gowaku_no_rln' \
       -o ${outputFileName} \
       ${source.goPackagePath}/mobile
 

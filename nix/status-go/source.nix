@@ -27,8 +27,8 @@ let
         root = path;
         include = [ ".*" ];
         exclude = [
-          ".*/[.]git.*" ".*[.]md" ".*[.]yml" ".*/.*_test.go$"
-          "VERSION" "_assets/.*" "build/.*"
+          ".*[.]md" ".*[.]yml" ".*/.*_test.go$"
+          "VERSION" "build/.*"
           ".*/.*LICENSE.*" ".*/CONTRIB.*" ".*/AUTHOR.*"
         ];
       };
@@ -50,6 +50,7 @@ let
     src = fetchFromGitHub {
       inherit rev owner repo sha256;
       name = "${repo}-${shortRev}-source";
+      fetchSubmodules = true;
     };
   };
 in

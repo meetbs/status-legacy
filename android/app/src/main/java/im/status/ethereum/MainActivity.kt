@@ -116,6 +116,9 @@ class MainActivity : NavigationActivity(), ActivityCompat.OnRequestPermissionsRe
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        System.loadLibrary("rln")
+        System.loadLibrary("waku")
+
         val splashScreen = installSplashScreen();
         setTheme(R.style.DarkTheme)
         // Make sure we get an Alert for every uncaught exceptions
