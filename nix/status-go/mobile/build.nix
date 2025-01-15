@@ -50,14 +50,15 @@ in buildGoPackage rec {
     echo 'Generate static files'
     pushd go/src/$goPackagePath
     make generate SHELL=$SHELL GO111MODULE=on GO_GENERATE_CMD='go generate'
-    cd third_party/nwaku
-    make clean
-    make V=1
-    ls ${androidPkgs.ndk}
-    export ANDROID_NDK_HOME="${androidPkgs.ndk}"
-    make libwaku-android SHELL=$SHELL 
     popd
   '';
+
+  # cd third_party/nwaku
+  # make clean
+  # make V=1
+  # ls ${androidPkgs.ndk}
+  # export ANDROID_NDK_HOME="${androidPkgs.ndk}"
+  # make libwaku-android SHELL=$SHELL 
 
   buildPhase = ''
     runHook preBuild
