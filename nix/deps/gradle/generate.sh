@@ -45,6 +45,8 @@ function add_deps_hack() {
 'org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin:0.5.0
 org.jetbrains.kotlin.jvm:org.jetbrains.kotlin.jvm.gradle.plugin:1.8.0
 com.android.tools.build:gradle:3.5.4
+commons-io:commons-io:2.13.0
+org.codehaus.mojo:animal-sniffer-annotations:1.23
 com.android.tools.lint:lint-gradle:31.1.1
 com.facebook.react:hermes-android:0.73.5' \
         >> "${DEPS_LIST}"

@@ -158,30 +158,39 @@
 (defn- render-camera
   [{:keys [torch-mode qr-view-finder scan-code? validate-fn error-message set-qr-code-succeeded
            set-rescan-timeout]}]
-  [:<>
-   [rn/view {:style style/camera-container}
-    [camera-kit/camera
-     {:style        style/camera-style
-      :camera-type  camera-kit/camera-type-back
-      :zoom-mode    :off
-      :torch-mode   torch-mode
-      :scan-barcode true
-      :on-read-code #(when @scan-code?
-                       (check-qr-code-and-navigate {:event           %
-                                                    :scan-code?      scan-code?
-                                                    :validate-fn     validate-fn
-                                                    :error-message   error-message
-                                                    :on-success-scan set-qr-code-succeeded
-                                                    :on-failed-scan  set-rescan-timeout}))}]]
-   [hole-view/hole-view
-    {:style style/hole
-     :holes [(assoc qr-view-finder :borderRadius 16)]}
-    [quo/blur
-     {:style            style/absolute-fill
-      :blur-amount      10
-      :blur-type        :transparent
-      :overlay-color    colors/neutral-80-opa-80-blur
-      :background-color colors/neutral-80-opa-80-blur}]]])
+  (let [camera-device (camera-kit/use-camera-device "back")
+        code-scanner  (camera-kit/use-code-scanner {:code-types      ["qr"]
+                                                    :on-code-scanned (fn [codes]
+                                                                       (println "SCANNED" codes))})]
+    [:<>
+     [rn/view {:style style/camera-container}
+      [camera-kit/camera-2
+       {:style        style/camera-style
+        :device       camera-device
+        :code-scanner code-scanner
+        :is-active    true}]
+      #_[camera-kit/camera
+         {:style        style/camera-style
+          :camera-type  camera-kit/camera-type-back
+          :zoom-mode    :off
+          :torch-mode   torch-mode
+          :scan-barcode true
+          :on-read-code #(when @scan-code?
+                           (check-qr-code-and-navigate {:event           %
+                                                        :scan-code?      scan-code?
+                                                        :validate-fn     validate-fn
+                                                        :error-message   error-message
+                                                        :on-success-scan set-qr-code-succeeded
+                                                        :on-failed-scan  set-rescan-timeout}))}]]
+     [hole-view/hole-view
+      {:style style/hole
+       :holes [(assoc qr-view-finder :borderRadius 16)]}
+      [quo/blur
+       {:style            style/absolute-fill
+        :blur-amount      10
+        :blur-type        :transparent
+        :overlay-color    colors/neutral-80-opa-80-blur
+        :background-color colors/neutral-80-opa-80-blur}]]]))
 
 (defn- set-listener-torch-off-on-app-inactive
   [torch-atm]
@@ -224,7 +233,7 @@
         [:<>
          [rn/view {:style style/background}]
          (when camera-ready-to-scan?
-           [render-camera
+           [:f> render-camera
             {:torch-mode            torch-mode
              :qr-view-finder        @qr-view-finder
              :scan-code?            scan-code?

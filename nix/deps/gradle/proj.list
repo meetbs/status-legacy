@@ -35,5 +35,6 @@ react-native-static-safe-area-insets
 react-native-status
 react-native-status-keycard
 react-native-svg
+react-native-vision-camera
 react-native-webview
 walletconnect_react-native-compat
