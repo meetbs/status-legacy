@@ -24246,6 +24246,36 @@
   },
 
   {
+    "path": "org/junit/junit-bom/5.9.2",
+    "repo": "https://repo.maven.apache.org/maven2",
+    "files": {
+      "junit-bom-5.9.2.pom": {
+        "sha1": "645a08cbe455cad14d8bfb25a35d7f594c53cafd",
+        "sha256": "sha256-LtB9ZYRRMfUzaoZHbJpAVrWdC1i5gVqzZ5uw82819wU="
+      },
+      "junit-bom-5.9.2.module": {
+        "sha1": "911eb82319eec8e880e4d32ab4da7323837dfc00",
+        "sha256": "sha256-qxN7pajjLJsGa/kSahx23VYUtyS6XAsCVJdyten0zx8="
+      }
+    }
+  },
+
+  {
+    "path": "org/junit/junit-bom/5.9.3",
+    "repo": "https://repo.maven.apache.org/maven2",
+    "files": {
+      "junit-bom-5.9.3.pom": {
+        "sha1": "b1874b6a66656e4f5e4b492ab321249bcb749dc7",
+        "sha256": "sha256-TQMpzZ5y8kIOXKFXJMv+b/puX9KIg2FRYnEZD9w0Ltc="
+      },
+      "junit-bom-5.9.3.module": {
+        "sha1": "d70d3d9a503c573e648ef70fb2e211fbe44aa63e",
+        "sha256": "sha256-tAH9JZAeWCpSSqU0PEs54ovFbiSWHBBpvytLv87ka5M="
+      }
+    }
+  },
+
+  {
     "path": "org/junit/junit-bom/5.11.4",
     "repo": "https://repo.maven.apache.org/maven2",
     "files": {

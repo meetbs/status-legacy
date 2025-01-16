@@ -46,6 +46,11 @@ function add_deps_hack() {
 org.jetbrains.kotlin.jvm:org.jetbrains.kotlin.jvm.gradle.plugin:1.8.0
 com.android.tools.build:gradle:3.5.4
 commons-io:commons-io:2.13.0
+org.apache.commons:commons-parent:58
+org.codehaus.mojo:mojo-parent:74
+org.codehaus.mojo:animal-sniffer-parent:1.23
+org.junit:junit-bom:5.9.3
+org.junit:junit-bom:5.9.2
 org.codehaus.mojo:animal-sniffer-annotations:1.23
 com.android.tools.lint:lint-gradle:31.1.1
 com.facebook.react:hermes-android:0.73.5' \
