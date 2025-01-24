@@ -66,7 +66,7 @@
        :button-one-label (i18n/label :t/confirm)}]]))
 
 (defn settings-sheet
-  [_]
+  [on-quick-settings-confirmed]
   (let [[selected-id set-selected-id] (rn/use-state :normal)]
     [rn/view
      [quo/drawer-top
@@ -119,7 +119,11 @@
                     :preview-size      :size-32}]}]
      [quo/bottom-actions
       {:actions          :one-action
-       :button-one-props {:on-press #(rf/dispatch [:hide-bottom-sheet])}
+       :button-one-props {:on-press (fn []
+                                      (rf/dispatch [:hide-bottom-sheet])
+                                      (when on-quick-settings-confirmed
+                                        (on-quick-settings-confirmed selected-id))
+                                    )}
        :button-one-label (i18n/label :t/confirm)}]]))
 
 (defn- hint

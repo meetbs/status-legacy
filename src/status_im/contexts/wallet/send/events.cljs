@@ -4,6 +4,7 @@
     [status-im.constants :as constants]
     [status-im.contexts.wallet.collectible.utils :as collectible.utils]
     [status-im.contexts.wallet.common.utils :as utils]
+    [status-im.contexts.wallet.send.utils :as send-utils]
     [status-im.contexts.wallet.common.utils.networks :as network-utils]
     [status-im.contexts.wallet.data-store :as data-store]
     [status-im.contexts.wallet.send.utils :as send-utils]
@@ -43,6 +44,9 @@
    (if-not enough-assets?
      {:db (update-in db [:wallet :ui :send] add-not-enough-assets-data (:best suggested-routes-data))}
      (let [chosen-route                            (:best suggested-routes-data)
+           _ (tap> {:in                    :wallet/suggested-routes-success
+                    :chosen-route          chosen-route
+                    :suggested-routes-data suggested-routes-data})
            {:keys [token collectible token-display-name
                    receiver-network-values
                    sender-network-values tx-type]} (get-in db [:wallet :ui :send])
@@ -573,6 +577,8 @@
 (rf/reg-event-fx
  :wallet/handle-suggested-routes
  (fn [{:keys [db]} [data]]
+   (tap> {:in   :wallet/handle-suggested-routes
+          :data data})
    (let [{send :send swap? :swap} (-> db :wallet :ui)
          skip-processing-routes?  (:skip-processing-suggested-routes? send)]
      (when (or swap? (not skip-processing-routes?))
@@ -842,3 +848,30 @@
  :wallet/set-nonce
  (fn [{db :db} [value]]
    {:db (assoc-in db [:wallet :ui :send :tx-settings :nonce :current] value)}))
+
+(rf/reg-event-fx :wallet/quick-transaction-settings-confirmed
+ (fn [_cofx [path-tx-identity fee-mode]]
+   (let [params [path-tx-identity fee-mode]]
+     {:json-rpc/call [{:method   "wallet_setFeeMode"
+                       :params   params
+                       :on-error (fn [error]
+                                   (tap> {:in    :wallet/quick-transaction-settings-confirmed
+                                          :error error})
+                                   (log/error "failed to get suggested routes (async)"
+                                              {:event  :wallet/start-get-suggested-routes
+                                               :error  (:message error)
+                                               :params params}))}]})))
+
+
+#_(rf/reg-event-fx :wallet/quick-transaction-settings-confirmed
+   (fn [_cofx [path-tx-identity fee-mode]]
+     (let [params [path-tx-identity fee-mode]]
+       {:json-rpc/call [{:method   "wallet_setCustomTxDetails"
+                         :params   params
+                         :on-error (fn [error]
+                                     (tap> {:in    :wallet/quick-transaction-settings-confirmed
+                                            :error error})
+                                     (log/error "failed to get suggested routes (async)"
+                                                {:event  :wallet/start-get-suggested-routes
+                                                 :error  (:message error)
+                                                 :params params}))}]})))

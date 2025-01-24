@@ -8,6 +8,7 @@
     [status-im.common.events-helper :as events-helper]
     [status-im.common.floating-button-page.view :as floating-button-page]
     [status-im.common.standard-authentication.core :as standard-auth]
+    [status-im.constants :as constants]
     [status-im.contexts.wallet.common.utils :as utils]
     [status-im.contexts.wallet.send.transaction-confirmation.style :as style]
     [status-im.contexts.wallet.send.transaction-settings.view :as transaction-settings]
@@ -167,11 +168,21 @@
     :title           title
     :subtitle        subtitle}])
 
+(defn quick-transaction-settings-confirmed
+  [path-identity setting]
+  (tap> {:in      :transaction-settings-confirmed
+         :setting setting})
+  (let [gas-rate (case setting
+                   :normal constants/gas-rate-low
+                   :fast   constants/gas-rate-medium
+                   :urgent constants/gas-rate-high
+                   constants/gas-rate-low)]
+    (rf/dispatch [:wallet/quick-transaction-settings-confirmed path-identity gas-rate])))
+
 (defn- transaction-details
-  [{:keys [estimated-time-min max-fees to-network route
-           transaction-type]}]
-  (let [route-loaded?             (and route (seq route))
-        loading-suggested-routes? (rf/sub [:wallet/wallet-send-loading-suggested-routes?])
+  [{:keys [estimated-time-min max-fees to-network
+           transaction-type path-identity route-loaded?]}]
+  (let [loading-suggested-routes? (rf/sub [:wallet/wallet-send-loading-suggested-routes?])
         amount                    (rf/sub [:wallet/send-total-amount-formatted])]
     [rn/view
      {:style (style/details-container
@@ -190,9 +201,14 @@
             :inner-style         {:opacity 1}
             :accessibility-label :advanced-button
             :container-style     {:margin-right 8}
-            :on-press            #(rf/dispatch
-                                   [:show-bottom-sheet
-                                    {:content transaction-settings/settings-sheet}])}
+            :on-press            (fn []
+                                   (rf/dispatch
+                                    [:show-bottom-sheet
+                                     {:content (fn []
+                                                 [transaction-settings/settings-sheet
+                                                  #(quick-transaction-settings-confirmed
+                                                    path-identity
+                                                    %)])}]))}
            :i/advanced])
         [data-item
          {:title    (i18n/label :t/est-time)
@@ -251,6 +267,8 @@
                                                to-address)}
         sign-on-keycard?          (get-in transaction-for-signing
                                           [:signingDetails :signOnKeycard])]
+    (tap> {:in            :transaction-confirmation-view
+           :path-identity (send-utils/path-identity first-route)})
     (hot-reload/use-safe-unmount #(rf/dispatch [:wallet/clean-route-data-for-collectible-tx]))
     ;; In token send flow we already have transaction built when
     ;; we reach confirmation screen. But in send collectible flow
@@ -283,7 +301,9 @@
                                     :to-network         bridge-to-network
                                     :theme              theme
                                     :route              route
-                                    :transaction-type   transaction-type}]
+                                    :transaction-type   transaction-type
+                                    :path-identity      (send-utils/path-identity first-route)
+                                    :route-loaded?      (and route (seq route))}]
                                   (when (and (not loading-suggested-routes?) route (seq route))
                                     [standard-auth/slide-button
                                      {:size :size-48

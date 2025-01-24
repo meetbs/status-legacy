@@ -859,6 +859,9 @@
            fee-formatted       (utils/fiat-formatted-for-ui
                                 currency-symbol
                                 fee-in-fiat)]
+       (tap> {:in            :wallet/wallet-send-fee-fiat-formatted
+              :fee-formatted fee-formatted
+              :route         route})
        fee-formatted))))
 
 (rf/reg-sub
