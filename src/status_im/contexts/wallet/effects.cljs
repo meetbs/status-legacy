@@ -120,6 +120,9 @@
 (rf/reg-fx
  :effects.wallet/sign-transaction-hashes
  (fn [{:keys [hashes address password on-success on-error]}]
+   (tap> {:in       :effects.wallet/sign-transaction-hashes
+          :hashes   hashes
+          :password password})
    (-> (sign-transaction-hashes hashes address password)
        (promesa/then on-success)
        (promesa/catch on-error))))

@@ -762,6 +762,8 @@
 (rf/reg-event-fx
  :wallet/sign-transactions-signal-received
  (fn [{:keys [db]} [{send-details :sendDetails :as data}]]
+   (tap> {:in   :wallet/sign-transactions-signal-received
+          :data data})
    (let [type           (if (or (= (:fromToken send-details)
                                    (:toToken send-details))
                                 (string/blank? (:toToken send-details)))
@@ -781,6 +783,7 @@
  (fn [{:keys [db]}
       [{sent-transactions :sentTransactions
         send-details      :sendDetails}]]
+   (tap> {:in :wallet/transactions-sent-signal-received})
    (let [swap? (get-in db [:wallet :ui :swap])]
      {:fx [[:dispatch
             (if-let [error-response (:errorResponse send-details)]

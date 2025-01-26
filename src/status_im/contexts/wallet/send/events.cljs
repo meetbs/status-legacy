@@ -13,7 +13,8 @@
     [utils.money :as utils.money]
     [utils.number]
     [utils.re-frame :as rf]
-    [utils.security.core :as security]))
+    [utils.security.core :as security]
+    [status-im.contexts.wallet.wallet-connect.utils.typed-data :as typed-data]))
 
 (rf/reg-event-fx :wallet/clean-send-data
  (fn [{:keys [db]}]
@@ -44,9 +45,6 @@
    (if-not enough-assets?
      {:db (update-in db [:wallet :ui :send] add-not-enough-assets-data (:best suggested-routes-data))}
      (let [chosen-route                            (:best suggested-routes-data)
-           _ (tap> {:in                    :wallet/suggested-routes-success
-                    :chosen-route          chosen-route
-                    :suggested-routes-data suggested-routes-data})
            {:keys [token collectible token-display-name
                    receiver-network-values
                    sender-network-values tx-type]} (get-in db [:wallet :ui :send])
@@ -390,7 +388,7 @@
      {:db (-> db
               (assoc-in [:wallet :ui :send :amount] amount)
               (update-in [:wallet :ui :send] dissoc :transaction-for-signing))
-      :fx [[:dispatch [:wallet/build-transactions-from-route {:request-uuid last-request-uuid}]]
+      :fx [#_[:dispatch [:wallet/build-transactions-from-route {:request-uuid last-request-uuid}]]
            [:dispatch
             [:wallet/wizard-navigate-forward
              {:current-screen stack-id
@@ -577,8 +575,6 @@
 (rf/reg-event-fx
  :wallet/handle-suggested-routes
  (fn [{:keys [db]} [data]]
-   (tap> {:in   :wallet/handle-suggested-routes
-          :data data})
    (let [{send :send swap? :swap} (-> db :wallet :ui)
          skip-processing-routes?  (:skip-processing-suggested-routes? send)]
      (when (or swap? (not skip-processing-routes?))
@@ -657,6 +653,8 @@
 (rf/reg-event-fx
  :wallet/build-transactions-from-route
  (fn [_ [{:keys [request-uuid slippage] :or {slippage constants/default-slippage}}]]
+   (tap> {:in           :wallet/build-transactions-from-route
+          :request-uuid request-uuid})
    {:json-rpc/call [{:method   "wallet_buildTransactionsFromRoute"
                      :params   [{:uuid               request-uuid
                                  :slippagePercentage slippage}]
@@ -672,6 +670,9 @@
 (rf/reg-event-fx
  :wallet/prepare-signatures-for-transactions
  (fn [{:keys [db]} [type sha3-pwd]]
+   (tap> {:in       :wallet/prepare-signatures-for-transactions
+          :type     type
+          :sha3-pwd sha3-pwd})
    (let [{:keys [hashes address signOnKeycard]} (get-in db
                                                         [:wallet :ui type :transaction-for-signing
                                                          :signingDetails])
@@ -708,6 +709,9 @@
 (rf/reg-event-fx
  :wallet/send-router-transactions-with-signatures
  (fn [{:keys [db]} [type signatures]]
+   (tap> {:in         :wallet/send-router-transactions-with-signatures
+          :type       type
+          :signatures signatures})
    (let [transaction-for-signing (get-in db [:wallet :ui type :transaction-for-signing])
          signatures-map          (reduce (fn [acc {:keys [message signature]}]
                                            (assoc acc
@@ -855,8 +859,6 @@
      {:json-rpc/call [{:method   "wallet_setFeeMode"
                        :params   params
                        :on-error (fn [error]
-                                   (tap> {:in    :wallet/quick-transaction-settings-confirmed
-                                          :error error})
                                    (log/error "failed to get suggested routes (async)"
                                               {:event  :wallet/start-get-suggested-routes
                                                :error  (:message error)

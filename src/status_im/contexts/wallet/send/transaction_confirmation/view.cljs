@@ -170,8 +170,6 @@
 
 (defn quick-transaction-settings-confirmed
   [path-identity setting]
-  (tap> {:in      :transaction-settings-confirmed
-         :setting setting})
   (let [gas-rate (case setting
                    :normal constants/gas-rate-low
                    :fast   constants/gas-rate-medium
@@ -233,6 +231,7 @@
         {:keys [token-display-name collectible amount
                 route
                 to-address bridge-to-chain-id type
+                last-request-uuid
                 recipient]}       send-transaction-data
         collectible?              (some? collectible)
         image-url                 (when collectible
@@ -264,11 +263,7 @@
                                                           account))}
         user-props                {:full-name to-address
                                    :address   (utils/get-shortened-address
-                                               to-address)}
-        sign-on-keycard?          (get-in transaction-for-signing
-                                          [:signingDetails :signOnKeycard])]
-    (tap> {:in            :transaction-confirmation-view
-           :path-identity (send-utils/path-identity first-route)})
+                                               to-address)}]
     (hot-reload/use-safe-unmount #(rf/dispatch [:wallet/clean-route-data-for-collectible-tx]))
     ;; In token send flow we already have transaction built when
     ;; we reach confirmation screen. But in send collectible flow
@@ -311,10 +306,11 @@
                                                     (i18n/label :t/slide-to-bridge)
                                                     (i18n/label :t/slide-to-send))
                                       :container-style {:z-index 2}
-                                      :disabled? (not transaction-for-signing)
+                                      ;; :disabled? (not transaction-for-signing)
                                       :customization-color account-color
                                       :auth-button-label (i18n/label :t/confirm)
-                                      :on-complete (when sign-on-keycard?
+                                      :on-complete (when (get-in transaction-for-signing
+                                                                 [:signingDetails :signOnKeycard])
                                                      #(rf/dispatch
                                                        [:wallet/prepare-signatures-for-transactions
                                                         :send
