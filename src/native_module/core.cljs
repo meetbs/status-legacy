@@ -204,7 +204,7 @@
   (.startSearchForLocalPairingPeers ^js (network) callback))
 
 (defn local-pairing-preflight-outbound-check
-  "Checks whether the device has allows connecting to the local server"
+  "Checks whether the device has allowed connecting to the local server"
   [callback]
   (log/info "[native-module] Performing local pairing preflight check")
   (when platform/ios?

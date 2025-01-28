@@ -50,7 +50,8 @@
      [quo/text
       {:weight :semi-bold
        :size   :heading-2
-       :style  style/header} (i18n/label :t/check-before-syncing)]
+       :style  style/header}
+      (i18n/label :t/check-before-syncing)]
      [quo/text {:style style/description} (i18n/label :t/check-before-syncing-doc-description)]
 
      (into
@@ -69,6 +70,5 @@
         :disabled?           (not= checked-count (count checks))
         :customization-color (or customization-color :blue)
         :accessibility-label :continue-button
-
         :on-press            on-continue}
        (i18n/label :t/continue)]]]))

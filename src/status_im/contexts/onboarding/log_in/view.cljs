@@ -24,8 +24,8 @@
   []
   (rf/dispatch
    [:show-bottom-sheet
-    {:content (fn [] [check-before-syncing/view
-                      {:on-submit navigate-to-sign-in-by-syncing}])
+    {:content (fn []
+                [check-before-syncing/view {:on-submit navigate-to-sign-in-by-syncing}])
      :shell?  true}]))
 
 (defn- navigate-to-sign-in-by-recovery-phrase

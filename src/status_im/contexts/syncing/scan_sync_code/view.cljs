@@ -194,7 +194,7 @@
 
 (defn- scan-qr-code-tab
   [qr-view-finder]
-  (if (and @preflight-check-passed?
+  (if (and ;@preflight-check-passed?
            @camera-permission-granted?
            (boolean (not-empty qr-view-finder)))
     [viewfinder qr-view-finder]
@@ -276,7 +276,7 @@
         app-state-listener (.addEventListener rn/app-state "change" set-torch-off-fn)]
     #(.remove app-state-listener)))
 
-(defn f-view
+(defn view
   [_]
   (let [insets             (safe-area/get-insets)
         qr-code-succeed?   (reagent/atom false)
@@ -358,7 +358,7 @@
                                       (set-rescan-timeout))
              :set-rescan-timeout    set-rescan-timeout}])
          [rn/view {:style (style/root-container (:top insets))}
-          [:f> header
+          [header
            {:active-tab          active-tab
             :title               title
             :title-opacity       title-opacity
@@ -392,7 +392,3 @@
               :container-style     (style/camera-flash-button @qr-view-finder)
               :on-press            #(swap! torch? not)}
              flashlight-icon])]]))))
-
-(defn view
-  [props]
-  [:f> f-view props])

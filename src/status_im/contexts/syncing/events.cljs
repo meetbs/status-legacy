@@ -70,14 +70,13 @@
 (rf/defn preflight-outbound-check-for-local-pairing
   {:events [:syncing/preflight-outbound-check]}
   [_ set-checks-passed]
-  (let [callback
-        (fn [raw-response]
-          (log/info "Local pairing preflight check"
-                    {:response raw-response
-                     :event    :syncing/preflight-outbound-check})
-          (let [^js response-js (transforms/json->js raw-response)
-                error           (transforms/js->clj (.-error response-js))]
-            (set-checks-passed (empty? error))))]
+  (let [callback (fn [raw-response]
+                   (log/info "Local pairing preflight check"
+                             {:response raw-response
+                              :event    :syncing/preflight-outbound-check})
+                   (let [^js response-js (transforms/json->js raw-response)
+                         error           (transforms/js->clj (.-error response-js))]
+                     (set-checks-passed (empty? error))))]
     (native-module/local-pairing-preflight-outbound-check callback)))
 
 (rf/defn initiate-local-pairing-with-connection-string

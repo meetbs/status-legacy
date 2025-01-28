@@ -53,4 +53,3 @@
 
 (def login-profile-card
   {:margin-bottom 20})
-
