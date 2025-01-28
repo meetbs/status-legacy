@@ -67,7 +67,7 @@
 
 (re-frame/reg-event-fx :syncing/clear-syncing-fallback-flow clear-syncing-fallback-flow)
 
-(rf/defn preflight-outbound-check-for-local-pairing
+#_(rf/defn preflight-outbound-check-for-local-pairing
   {:events [:syncing/preflight-outbound-check]}
   [_ set-checks-passed]
   (let [callback (fn [raw-response]
@@ -78,6 +78,38 @@
                          error           (transforms/js->clj (.-error response-js))]
                      (set-checks-passed (empty? error))))]
     (native-module/local-pairing-preflight-outbound-check callback)))
+
+(rf/reg-fx
+ :effects/ios-local-pairing-preflight-outbound-check
+ native-module/local-pairing-preflight-outbound-check)
+
+(defn- outbound-check [set-permission-granted raw-response]
+  (log/debug "Local pairing preflight check"
+             {:response raw-response
+              :event    :syncing/preflight-outbound-check})
+  (def --x raw-response)
+  (let [^js response-js (transforms/json->js raw-response)
+        error           (transforms/js->clj (.-error response-js))]
+    (prn "-------------------" error)
+    (if (not (empty? error)) ;; TODO: check the received value
+      (rf/dispatch [:toasts/upsert
+                    {:type  :negative
+                     :theme :dark
+                     :text  "Failed to verify local network access"}])
+      (set-permission-granted true))
+    (rf/dispatch [:syncing/set-preflight-outbound-checked])))
+
+(rf/reg-event-fx
+ :syncing/preflight-outbound-check
+ (fn [{db :db} [set-permission-granted]]
+   {:db (assoc db :syncing/checking-preflight-outbound? true)
+    :fx [[:effects/ios-local-pairing-preflight-outbound-check
+          (partial outbound-check set-permission-granted)]]}))
+
+(rf/reg-event-fx
+ :syncing/set-preflight-outbound-checked
+ (fn [{db :db}]
+   {:db (dissoc db :syncing/checking-preflight-outbound?)}))
 
 (rf/defn initiate-local-pairing-with-connection-string
   {:events [:syncing/input-connection-string-for-bootstrapping]}

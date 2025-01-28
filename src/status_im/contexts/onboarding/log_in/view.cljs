@@ -4,6 +4,7 @@
     [react-native.core :as rn]
     [react-native.safe-area :as safe-area]
     [status-im.common.check-before-syncing.view :as check-before-syncing]
+    [status-im.common.enable-access-to-local-network.view :as enable-access-to-local-network]
     [status-im.common.events-helper :as events-helper]
     [status-im.common.resources :as resources]
     [status-im.config :as config]
@@ -25,7 +26,9 @@
   (rf/dispatch
    [:show-bottom-sheet
     {:content (fn []
-                [check-before-syncing/view {:on-submit navigate-to-sign-in-by-syncing}])
+                [enable-access-to-local-network/view]
+                ;[check-before-syncing/view {:on-submit navigate-to-sign-in-by-syncing}]
+                )
      :shell?  true}]))
 
 (defn- navigate-to-sign-in-by-recovery-phrase

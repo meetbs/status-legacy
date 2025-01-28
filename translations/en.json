@@ -884,6 +884,7 @@
   "enable": "Enable",
   "enable-access-to-camera": "Enable access to camera",
   "enable-access-to-local-network": "Enable access to local network",
+  "enable-access-to-local-network-description": "To pair with your other device in the network",
   "enable-all": "Enable all",
   "enable-biometrics": "Enable biometrics",
   "enable-camera": "Enable camera",
