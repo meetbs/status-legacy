@@ -40,11 +40,15 @@
 ;; login phase 1: we want to load and show chats faster, so we split login into 2 phases
 (rf/reg-event-fx :profile.login/login-existing-profile
  (fn [{:keys [db]} [settings-data account]]
-   (let [settings                 (data-store.settings/rpc->settings settings-data)
+   (let [_ (def --sd settings-data)
+         settings                 (data-store.settings/rpc->settings settings-data)
+         _ (def --s settings)
          profile-overview         (profile.rpc/rpc->profiles-overview account)
+         _ (def --xx profile-overview)
          log-level                (or (:log-level settings) config/log-level)
          pairing-completed?       (= (get-in db [:syncing :pairing-status]) :completed)
          biometric-supported-type (get-in db [:biometrics :supported-type])
+         _ (def --db db)
          new-db                   (-> db
                                       (assoc :profile/profile
                                              (merge profile-overview
@@ -52,7 +56,13 @@
                                                     {:log-level log-level}))
                                       (assoc-in [:activity-center :loading?] true)
                                       (dissoc :centralized-metrics/onboarding-enabled?))
+         _ (def --ndb new-db)
          keycard?                 (get-in new-db [:profile/profile :keycard-pairing])]
+     (comment
+      (:compressed-key (:profile/profile --ndb))
+
+      (keys --s)
+      )
      {:db (cond-> new-db
             pairing-completed? (dissoc :syncing))
       :fx (into [[:json-rpc/call

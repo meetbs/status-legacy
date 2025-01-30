@@ -6,7 +6,7 @@
   {:server-enabled?    (config/enabled? config/STATUS_BACKEND_SERVER_ENABLED)
    :status-go-endpoint (str "http://" config/STATUS_BACKEND_SERVER_HOST "/statusgo/")
    :signal-endpoint    (str "ws://" config/STATUS_BACKEND_SERVER_HOST "/signals")
-   :root-data-dir      config/STATUS_BACKEND_SERVER_ROOT_DATA_DIR})
+   :root-data-dir      "/home/ulises/p/status-backend-data-dir/"})
 
 (defn set-config!
   [{:keys [server-enabled? status-go-endpoint signal-endpoint root-data-dir]}]

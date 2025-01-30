@@ -24,11 +24,11 @@
 
 (defn- reduce-profiles
   [profiles]
-  (reduce
-   (fn [acc {:keys [key-uid] :as profile}]
-     (assoc acc key-uid (profile.rpc/rpc->profiles-overview profile)))
-   {}
-   profiles))
+  (reduce (fn [acc {:keys [key-uid] :as profile}]
+            (def --x profile)
+            (assoc acc key-uid (profile.rpc/rpc->profiles-overview profile)))
+          {}
+          profiles))
 
 (rf/reg-fx
  :profile/get-profiles-overview
