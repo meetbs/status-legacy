@@ -21,6 +21,7 @@ class TestWalletMultipleDevice(MultipleSharedDeviceTestCase):
 
     def prepare_devices(self):
         self.network_api = NetworkApi()
+        print('1')
         self.drivers, self.loop = create_shared_drivers(2)
         self.sign_in_1, self.sign_in_2 = SignInView(self.drivers[0]), SignInView(self.drivers[1])
         self.sender, self.receiver = transaction_senders['ETH_1'], transaction_senders['ETH_2']
