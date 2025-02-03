@@ -9839,6 +9839,21 @@
   },
 
   {
+    "path": "com/google/mlkit/barcode-scanning/17.3.0",
+    "repo": "https://dl.google.com/dl/android/maven2",
+    "files": {
+      "barcode-scanning-17.3.0.pom": {
+        "sha1": "732b6b8132cb1c215ddc484ba16116c05adb6c4d",
+        "sha256": "sha256-4md/8by6l40foGdwnfVK7E+ziLE/lzrqzIZPaB+hdYw="
+      },
+      "barcode-scanning-17.3.0.aar": {
+        "sha1": "b65c206f33542482530605592cc2513a876b44c4",
+        "sha256": "sha256-ZMXPSLuUtsVPLHhcZgZAp9Fnr/atcrwskgcG3EGHt5o="
+      }
+    }
+  },
+
+  {
     "path": "com/google/mlkit/common/18.0.0",
     "repo": "https://dl.google.com/dl/android/maven2",
     "files": {
@@ -10173,8 +10188,8 @@
     "repo": "https://jitpack.io",
     "files": {
       "reflow-animator-1.0.6.pom": {
-        "sha1": "4fe3d33c764beebdc477d93a590f63dfa38a5f6b",
-        "sha256": "sha256-MEINlM+8v6LDFGREWswamEl17l26xa4eQHeKPcxbSI8="
+        "sha1": "d2c5089ae74a366676d9432c401e373b4895858e",
+        "sha256": "sha256-uanUNC0CwC2YnlQ4rpZBMdp+Is6UF36Y/Iwn6YLLHno="
       },
       "reflow-animator-1.0.6.aar": {
         "sha1": "36074a3fcb77c2ba12bd2de7dde81441e0c7504f",
@@ -10387,16 +10402,16 @@
   },
 
   {
-    "path": "commons-codec/commons-codec/1.17.2",
+    "path": "commons-codec/commons-codec/1.18.0",
     "repo": "https://repo.maven.apache.org/maven2",
     "files": {
-      "commons-codec-1.17.2.pom": {
-        "sha1": "8978bf4eae78e0a6478747b381dce16042856a98",
-        "sha256": "sha256-4kAvuaYGA4TzK9T8aQKxBr/3r8e5UpuDGoUMrKqjJG4="
+      "commons-codec-1.18.0.pom": {
+        "sha1": "2aa7395e4e4d63be2fd4439da7a01527235f76bf",
+        "sha256": "sha256-dLkW2ksDhMYZ5t1MGN7+iqQ4f3lSBSU8+0u7L0WM3c4="
       },
-      "commons-codec-1.17.2.jar": {
-        "sha1": "cd6bb9d856db5f61871a94d5801efd0b93b7fcb2",
-        "sha256": "sha256-QUgzJyhJDO8Ssp2sTDhfRpgvBChRMsb6Ua1yZ9fceos="
+      "commons-codec-1.18.0.jar": {
+        "sha1": "ee45d1cf6ec2cc2b809ff04b4dc7aec858e0df8f",
+        "sha256": "sha256-ugBfMEzvkqPe3iSjitWsm4r8zw2PdYOdbBM4Y0z39uQ="
       }
     }
   },
@@ -13212,12 +13227,12 @@
   },
 
   {
-    "path": "com/google/code/gson/gson-parent/2.11.0",
+    "path": "com/google/code/gson/gson-parent/2.12.1",
     "repo": "https://repo.maven.apache.org/maven2",
     "files": {
-      "gson-parent-2.11.0.pom": {
-        "sha1": "b32d3bc5c89c852efe4c176df6c3fdeccbe150ef",
-        "sha256": "sha256-issfO3Km8CaRasBzW62aqwKT1Sftt7NlMn3vE6k2e3o="
+      "gson-parent-2.12.1.pom": {
+        "sha1": "660107b2e76095ef86bbd15c503afe11e5260bfb",
+        "sha256": "sha256-yeewt+Mb574iaEl5wGgAHGUssRPE5u2JTjm2Q97gf8E="
       }
     }
   },
@@ -13358,24 +13373,24 @@
   },
 
   {
-    "path": "com/google/code/gson/gson/2.11.0",
+    "path": "com/google/code/gson/gson/2.12.1",
     "repo": "https://repo.maven.apache.org/maven2",
     "files": {
-      "gson-2.11.0.pom": {
-        "sha1": "55796dd7cc329027df79e96c4e6631e3c02c93c5",
-        "sha256": "sha256-wOVHvqmYiI5uJcWIapDnYicryItSdTQ90sBd7Wyi42A="
+      "gson-2.12.1.pom": {
+        "sha1": "d2c3993ff96e5da39a57e5e0b695eda560949b57",
+        "sha256": "sha256-C1c17IX0UoLx4sdpd5gAQnsVCoFj9AUJOpKAtxyrGXg="
       },
-      "gson-2.11.0.buildinfo": {
-        "sha1": "4d1c42ee3c07943d8e07fab98bf0491877b4c0c6",
-        "sha256": "sha256-d6O/J0uIwA+ieS0kkb+yLkeL3OUzOMUcMBHW7nDr0pI="
+      "gson-2.12.1.buildinfo": {
+        "sha1": "c2e219d4a63eebf78ce409ee8303eb930248f486",
+        "sha256": "sha256-fNm4d7ep72MLsQq/BeBRdEuam/9hzGJafTURb48yeuY="
       },
-      "gson-2.11.0.buildinfo.asc": {
-        "sha1": "ba50162dd390a51e11a706d62ef9a5d120138337",
-        "sha256": "sha256-blLhhVcT0w8htC6V6rrqU+CZ3egMLBv5AgE76D+zGIY="
+      "gson-2.12.1.buildinfo.asc": {
+        "sha1": "01ba63402708ab4efbd2fa2f4dc5ee7f136b9479",
+        "sha256": "sha256-M+At44sk0y+mblm7UnhRzYzeO36NPGTpP3rTID/wJjU="
       },
-      "gson-2.11.0.jar": {
-        "sha1": "527175ca6d81050b53bdd4c457a6d6e017626b0e",
-        "sha256": "sha256-V5KNblpu3rKr03cKj5W6RNzkXzsjt6ncKzCcWBVSp4s="
+      "gson-2.12.1.jar": {
+        "sha1": "4e773a317740b83b43cfc3d652962856041697cb",
+        "sha256": "sha256-6+4T1ft0d81/HMAQ4MNW34yoBwlxUkjal/eeNcy0++w="
       }
     }
   },
@@ -13606,21 +13621,6 @@
   },
 
   {
-    "path": "com/google/errorprone/error_prone_annotations/2.27.0",
-    "repo": "https://repo.maven.apache.org/maven2",
-    "files": {
-      "error_prone_annotations-2.27.0.pom": {
-        "sha1": "85103026aa50b0e4efafee8f486e3ecd9ebfde31",
-        "sha256": "sha256-TKWjXWEjXhZUmsNG0eNFUc3w/ifoSqV+A8vrJV6k5do="
-      },
-      "error_prone_annotations-2.27.0.jar": {
-        "sha1": "91b2c29d8a6148b5e2e4930f070d4840e2e48e34",
-        "sha256": "sha256-JMkjNyxY410LnxagKJKbua7cd1IYZ8J08r0HNd9bofU="
-      }
-    }
-  },
-
-  {
     "path": "com/google/errorprone/error_prone_annotations/2.36.0",
     "repo": "https://repo.maven.apache.org/maven2",
     "files": {
@@ -13763,17 +13763,6 @@
       "error_prone_parent-2.18.0.pom": {
         "sha1": "b1779a677965027cd2a3de91e61a80102086bb30",
         "sha256": "sha256-R/Iumce/RmOR3vFvg3eYXl07pvW7z2WFNkSAVRPhX60="
-      }
-    }
-  },
-
-  {
-    "path": "com/google/errorprone/error_prone_parent/2.27.0",
-    "repo": "https://repo.maven.apache.org/maven2",
-    "files": {
-      "error_prone_parent-2.27.0.pom": {
-        "sha1": "336f77abf2668b10cae4ab136ea0c8258875de00",
-        "sha256": "sha256-+oGCnQSVWd9pJ/nJpv1rvQn4tQ5tRzaucsgwC2w9dlQ="
       }
     }
   },
@@ -16997,12 +16986,12 @@
   },
 
   {
-    "path": "io/netty/netty-parent/4.2.0.RC1",
+    "path": "io/netty/netty-parent/4.2.0.RC2",
     "repo": "https://repo.maven.apache.org/maven2",
     "files": {
-      "netty-parent-4.2.0.RC1.pom": {
-        "sha1": "1c5dfc274f138719a68cb2ce09b5401983a80d7f",
-        "sha256": "sha256-9mko0vH9dG3SFTfoA7hSEkuj18UhfrVC/BK54yotxkQ="
+      "netty-parent-4.2.0.RC2.pom": {
+        "sha1": "28bad27a9168dd22f0552249b63e9b26c46a96a1",
+        "sha256": "sha256-+uODBKiNutCYGq8BLM5MH56bsTYlhUuh6jVvRTYVbEI="
       }
     }
   },
@@ -17177,36 +17166,36 @@
   },
 
   {
-    "path": "io/netty/netty-transport-native-unix-common/4.2.0.RC1",
+    "path": "io/netty/netty-transport-native-unix-common/4.2.0.RC2",
     "repo": "https://repo.maven.apache.org/maven2",
     "files": {
-      "netty-transport-native-unix-common-4.2.0.RC1.pom": {
-        "sha1": "49b7e85b04694f0cdc94bb667f81c8563a2b2fc6",
-        "sha256": "sha256-8qFdeILW+CPMHG8j+s3OzT91R44yME/e7k1vX7W/V+8="
+      "netty-transport-native-unix-common-4.2.0.RC2.pom": {
+        "sha1": "6e2ee0abe012d9d246421718035037e9224f8bd8",
+        "sha256": "sha256-+X87bBR6Xbrr5axV/qESx9ULzB4BhEVYvFoU+0abR5U="
       },
-      "netty-transport-native-unix-common-4.2.0.RC1-linux-aarch_64.jar": {
-        "sha1": "a0904832095e5638031918e66737f3b38a104b66",
-        "sha256": "sha256-N6QUdhAC4ZnfOlwW0XCMrjhwDgKLExrp7+l63KFNVW4="
+      "netty-transport-native-unix-common-4.2.0.RC2-linux-aarch_64.jar": {
+        "sha1": "e11e60a5907820ebec768080a148c48e7a34980d",
+        "sha256": "sha256-x/C+paOiZj6KsVWzF2EphP76TY0XBLEi/Ipt96y+pNY="
       },
-      "netty-transport-native-unix-common-4.2.0.RC1-linux-riscv64.jar": {
-        "sha1": "67e831799cea086263541e2a7bdb69fe96561190",
-        "sha256": "sha256-8iP1zB1hXydq5EPBYQMTVI/gnhuOinxQcER+hI+2pcU="
+      "netty-transport-native-unix-common-4.2.0.RC2-linux-riscv64.jar": {
+        "sha1": "4a1ae43b328d75865f1e9344dd04b69d3e7cdfde",
+        "sha256": "sha256-HaHfHz9oZi8mroC135n9xmQCfgwlqydKYFIzJ5PInkQ="
       },
-      "netty-transport-native-unix-common-4.2.0.RC1-linux-x86_64.jar": {
-        "sha1": "29083ad88527aa7ac232aeda25c91c85f6f9c6dc",
-        "sha256": "sha256-UZWmRnvr488AeyPHXKY4KKpFMBOFVvS8+dsnSva3gvM="
+      "netty-transport-native-unix-common-4.2.0.RC2-linux-x86_64.jar": {
+        "sha1": "e36e02b3a013c202fa3cf5eaf63da1fbb7c7eb1d",
+        "sha256": "sha256-V/jVlAxh796odS5Uexwucs9oIJ0PiXf3fKyl17eaMhY="
       },
-      "netty-transport-native-unix-common-4.2.0.RC1-osx-aarch_64.jar": {
-        "sha1": "d167bbe50e6482055bc308558a39d3137afdd229",
-        "sha256": "sha256-GedtacMZC06ALDcOLbp91FguuMI9fgdqAEiasVyRPMY="
+      "netty-transport-native-unix-common-4.2.0.RC2-osx-aarch_64.jar": {
+        "sha1": "a2455d95c5b91c47dfc661e63441f2fe4fff14dd",
+        "sha256": "sha256-L7//sKRnpezi+Qsykja1PDK52ss5COCFjncp0toL65Y="
       },
-      "netty-transport-native-unix-common-4.2.0.RC1-osx-x86_64.jar": {
-        "sha1": "a39704b43041e76a7fefc2c16271b847f335be75",
-        "sha256": "sha256-tGCLB0RQY10qV6FPNsLyOpC+zFVKacWJLiEc2iFQX4U="
+      "netty-transport-native-unix-common-4.2.0.RC2-osx-x86_64.jar": {
+        "sha1": "e3a0bf3ef431c43cc7078c950d6419b35b9a0bc0",
+        "sha256": "sha256-wtF7Siz/BoMeMmlMZLmqAq5hAwMj3DgPC/1+PTgeIsc="
       },
-      "netty-transport-native-unix-common-4.2.0.RC1.jar": {
-        "sha1": "8baac01c7d58648c2edd6fabe50f43fd3de3f335",
-        "sha256": "sha256-tJ//nfeovFqOg9xKhFr6o5X0jM1XPvn6BFlANgWBxHk="
+      "netty-transport-native-unix-common-4.2.0.RC2.jar": {
+        "sha1": "8d71732cb82f08a427a99a45a2b1dabe9603fc9f",
+        "sha256": "sha256-38HbKgXa/rpAmHp2WRAEzHLUonBi2HSWH63FBZkA9l0="
       }
     }
   },
@@ -18682,6 +18671,17 @@
       "commons-parent-78.pom": {
         "sha1": "c59670d5fff6efd8b31013cb579732c75a250b4c",
         "sha256": "sha256-Ai0gLmVe3QTyoQ7L5FPZKXeSTTg4Ckyow1nxgXqAMg4="
+      }
+    }
+  },
+
+  {
+    "path": "org/apache/commons/commons-parent/79",
+    "repo": "https://repo.maven.apache.org/maven2",
+    "files": {
+      "commons-parent-79.pom": {
+        "sha1": "a2f13e0fa1f22588976e02c39b840653986ba685",
+        "sha256": "sha256-Yo3zAUis08SRz8trc8euS1mJ5VJqsTovQo3qXUrRDXo="
       }
     }
   },
@@ -22122,16 +22122,16 @@
   },
 
   {
-    "path": "org/jetbrains/kotlin/kotlin-reflect/2.1.20-Beta1",
+    "path": "org/jetbrains/kotlin/kotlin-reflect/2.1.20-Beta2",
     "repo": "https://repo.maven.apache.org/maven2",
     "files": {
-      "kotlin-reflect-2.1.20-Beta1.pom": {
-        "sha1": "a4f34e30e9498f2398811a6f598b2fa52fdfd847",
-        "sha256": "sha256-u6Jc585DYkPqNEoQa5mPIrdb6s6eKs9Vrji6dRM1CcM="
+      "kotlin-reflect-2.1.20-Beta2.pom": {
+        "sha1": "1f22f7def1b72d86f0122e94963556693dcd9054",
+        "sha256": "sha256-TSmv4VZwoDfXO+C2ohrnzhcbhR5hQPWOERDtz2j/Djo="
       },
-      "kotlin-reflect-2.1.20-Beta1.jar": {
-        "sha1": "408691786d77fdb2e100947ef0844a8b98e3ec00",
-        "sha256": "sha256-uxRpuV3zOgvxhwXn8MTmrwZJNc5d6JqIbFiVScE2E6U="
+      "kotlin-reflect-2.1.20-Beta2.jar": {
+        "sha1": "9747e5ae1b3b47d83f7a810fbdd603c90cd5b0ad",
+        "sha256": "sha256-MsWsLXYMzUpOX6IMg2JMSqx4DN7upMURajx3sgHgs4E="
       }
     }
   },
@@ -23975,24 +23975,24 @@
   },
 
   {
-    "path": "org/jetbrains/kotlin/kotlin-stdlib/2.1.20-Beta1",
+    "path": "org/jetbrains/kotlin/kotlin-stdlib/2.1.20-Beta2",
     "repo": "https://repo.maven.apache.org/maven2",
     "files": {
-      "kotlin-stdlib-2.1.20-Beta1.pom": {
-        "sha1": "c245b5325b655e7a50b8fc6a4ea3acaf2db38b6e",
-        "sha256": "sha256-XE53kfDu+tXWvALEtVUm8JMvocGgl/Jm8uyQ0lfX8Hk="
+      "kotlin-stdlib-2.1.20-Beta2.pom": {
+        "sha1": "4f06272e28b5e94f321d4f5e999110a95d93ea05",
+        "sha256": "sha256-MO2EkKrOoo71CWbghKGSZ/P1JqCL87tkkKUHe7fIgn4="
       },
-      "kotlin-stdlib-2.1.20-Beta1-all.jar": {
-        "sha1": "32e4854a17c45b1bc8cbe49ded8b556d9fb4b571",
-        "sha256": "sha256-YyC2LqaSQuj85MFYlNmZcpVPvK1b3ZrE4966S8+ULtg="
+      "kotlin-stdlib-2.1.20-Beta2-all.jar": {
+        "sha1": "919751264e79f13e6ec79f4eef1d5222e6520d31",
+        "sha256": "sha256-geB9406Esp4U8/3vkC9LxM8dXalZuGffaD++HMVM4eE="
       },
-      "kotlin-stdlib-2.1.20-Beta1.jar": {
-        "sha1": "4489d6684ee5652fe97f336dbafaf42b3ec649a2",
-        "sha256": "sha256-nsDZg7VJxyllNeD8Thsa847afB4lx7D4QhwTPOUOPwE="
+      "kotlin-stdlib-2.1.20-Beta2.jar": {
+        "sha1": "98e06078584a3b816315d9baee83d04022f3271c",
+        "sha256": "sha256-dDREYP6u8bxGO6aeUtUOfbAEn3E4uECxzz+yKom8/Vk="
       },
-      "kotlin-stdlib-2.1.20-Beta1.module": {
-        "sha1": "1168d460fae92f67ca88cf353477283a447fb336",
-        "sha256": "sha256-KmHhLZiL5I99lQwfSq/a9zSCD/4GY2tufV5K0+Mk9AU="
+      "kotlin-stdlib-2.1.20-Beta2.module": {
+        "sha1": "42afc0b12293bb6474c45f25c4da99ae6fb16103",
+        "sha256": "sha256-SnA8ORhx/5f6h1qdImY6A3werSKT5SZ+CDK7U2pMHrY="
       }
     }
   },
@@ -24276,16 +24276,16 @@
   },
 
   {
-    "path": "org/junit/junit-bom/5.11.4",
+    "path": "org/junit/junit-bom/5.12.0-M1",
     "repo": "https://repo.maven.apache.org/maven2",
     "files": {
-      "junit-bom-5.11.4.pom": {
-        "sha1": "c02d99183d700dae681ed4a699dfcbe3d77dc507",
-        "sha256": "sha256-GdS3R7IEgFMltjNFUylvmGViJ3pKwcteWTpeTE9eQRU="
+      "junit-bom-5.12.0-M1.pom": {
+        "sha1": "d569707cbae3379662cca880760fb16f0a58e808",
+        "sha256": "sha256-HEVtOYTSzhqFRTp3Ct+Q7a2cf+6MFuqmFwmKY0Hj+os="
       },
-      "junit-bom-5.11.4.module": {
-        "sha1": "d16fface6cb05e31344d93f486a42ddcd2973f8d",
-        "sha256": "sha256-qaTye+lOmbnVcBYtJGqA9obSd9XTGutUgQR89R2vRuQ="
+      "junit-bom-5.12.0-M1.module": {
+        "sha1": "184c123096dcbcc4a9871c75cadb06c20cadebe7",
+        "sha256": "sha256-AvMeXleDUM1pKC6nFST68qiZ8rzx35iHfGCAjV6v8qk="
       }
     }
   },

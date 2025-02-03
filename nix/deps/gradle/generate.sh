@@ -52,6 +52,7 @@ org.codehaus.mojo:animal-sniffer-parent:1.23
 org.junit:junit-bom:5.9.3
 org.junit:junit-bom:5.9.2
 org.codehaus.mojo:animal-sniffer-annotations:1.23
+com.google.mlkit:barcode-scanning:17.3.0
 com.android.tools.lint:lint-gradle:31.1.1
 com.facebook.react:hermes-android:0.73.5' \
         >> "${DEPS_LIST}"
