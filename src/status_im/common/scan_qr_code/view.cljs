@@ -1,13 +1,13 @@
 (ns status-im.common.scan-qr-code.view
-  (:require [clojure.string :as string]
-            [oops.core :as oops]
+  (:require [oops.core :as oops]
             [quo.core :as quo]
             [quo.foundations.colors :as colors]
-            [react-native.camera-kit :as camera-kit]
+            [quo.theme :as quo.theme]
             [react-native.core :as rn]
             [react-native.hole-view :as hole-view]
             [react-native.permissions :as permissions]
             [react-native.safe-area :as safe-area]
+            [react-native.vision-camera :as vision-camera]
             [reagent.core :as reagent]
             [status-im.common.device-permissions :as device-permissions]
             [status-im.common.scan-qr-code.style :as style]
@@ -137,51 +137,57 @@
     [viewfinder qr-view-finder helper-text?]
     [camera-permission-view]))
 
+(defn- find-valid-qr-value
+  [validate-fn scanned-values]
+  (some (fn [{:keys [value]}]
+          (when (or (nil? validate-fn)
+                    (validate-fn value))
+            value))
+        scanned-values))
+
 (defn- check-qr-code-and-navigate
-  [{:keys [event error-message validate-fn on-success-scan on-failed-scan scan-code?]}]
-  (let [scanned-value (string/trim (oops/oget event "nativeEvent.codeStringValue"))
-        validated?    (if validate-fn (validate-fn scanned-value) true)]
-    ;; Note - camera-kit keeps scanning until the screen is dismissed, so disable scanning to make
-    ;; sure the on-read-code doesn't get executed multiple times
-    (reset! scan-code? false)
-    (if validated?
+  [{:keys [event validate-fn on-success-scan on-failed-scan]}]
+  (let [scanned-value (->> event
+                           transforms/js->clj
+                           (find-valid-qr-value validate-fn))]
+    (if scanned-value
       (on-success-scan scanned-value)
-      (do
-        (on-failed-scan)
-        (debounce/debounce-and-dispatch
-         [:toasts/upsert
-          {:type  :negative
-           :theme :dark
-           :text  error-message}]
-         300)))))
+      (on-failed-scan))))
 
 (defn- render-camera
-  [{:keys [torch-mode qr-view-finder scan-code? validate-fn error-message set-qr-code-succeeded
-           set-rescan-timeout]}]
-  (let [camera-device (camera-kit/use-camera-device "back")
-        code-scanner  (camera-kit/use-code-scanner {:code-types      ["qr"]
-                                                    :on-code-scanned (fn [codes]
-                                                                       (println "SCANNED" codes))})]
+  [{:keys [torch-mode qr-view-finder validate-fn error-message set-qr-code-succeeded]}]
+  (let [theme              (quo.theme/use-theme)
+        scan-code?         (rn/use-ref-atom true)
+        set-rescan-timeout (rn/use-callback
+                            (fn []
+                              (reset! scan-code? false)
+                              (js/setTimeout #(reset! scan-code? true) 3000))
+                            [])
+        on-failed-scan     (rn/use-callback
+                            (fn []
+                              (set-rescan-timeout)
+                              (debounce/debounce-and-dispatch [:toasts/upsert
+                                                               {:type  :negative
+                                                                :theme theme
+                                                                :text  error-message}]
+                                                              300))
+                            [theme])
+        camera-device      (vision-camera/use-camera-device :back)
+        code-scanner       (vision-camera/use-code-scanner (fn [event]
+                                                             (when @scan-code?
+                                                               (check-qr-code-and-navigate
+                                                                {:event           event
+                                                                 :validate-fn     validate-fn
+                                                                 :on-success-scan set-qr-code-succeeded
+                                                                 :on-failed-scan  on-failed-scan}))))]
     [:<>
      [rn/view {:style style/camera-container}
-      [camera-kit/camera-2
+      [vision-camera/camera
        {:style        style/camera-style
+        :torch        (if @torch-mode :on :off)
         :device       camera-device
         :code-scanner code-scanner
-        :is-active    true}]
-      #_[camera-kit/camera
-         {:style        style/camera-style
-          :camera-type  camera-kit/camera-type-back
-          :zoom-mode    :off
-          :torch-mode   torch-mode
-          :scan-barcode true
-          :on-read-code #(when @scan-code?
-                           (check-qr-code-and-navigate {:event           %
-                                                        :scan-code?      scan-code?
-                                                        :validate-fn     validate-fn
-                                                        :error-message   error-message
-                                                        :on-success-scan set-qr-code-succeeded
-                                                        :on-failed-scan  set-rescan-timeout}))}]]
+        :active?      true}]]
      [hole-view/hole-view
       {:style style/hole
        :holes [(assoc qr-view-finder :borderRadius 16)]}
@@ -205,17 +211,12 @@
 
 (defn view
   [{:keys [title subtitle validate-fn on-success-scan error-message share-button?]}]
-  (let [insets             (safe-area/get-insets)
-        qr-code-succeed?   (reagent/atom false)
-        qr-view-finder     (reagent/atom {})
-        torch?             (reagent/atom false)
-        scan-code?         (reagent/atom true)
-        set-rescan-timeout (fn []
-                             (reset! scan-code? false)
-                             (js/setTimeout #(reset! scan-code? true) 3000))]
+  (let [insets           (safe-area/get-insets)
+        qr-code-succeed? (reagent/atom false)
+        qr-view-finder   (reagent/atom {})
+        torch?           (reagent/atom false)]
     (fn []
-      (let [torch-mode            (if @torch? :on :off)
-            flashlight-icon       (if @torch? :i/flashlight-on :i/flashlight-off)
+      (let [flashlight-icon       (if @torch? :i/flashlight-on :i/flashlight-off)
             show-camera?          (and @camera-permission-granted?
                                        (boolean (not-empty @qr-view-finder)))
             camera-ready-to-scan? (and show-camera?
@@ -234,16 +235,14 @@
          [rn/view {:style style/background}]
          (when camera-ready-to-scan?
            [:f> render-camera
-            {:torch-mode            torch-mode
+            {:torch-mode            torch?
              :qr-view-finder        @qr-view-finder
-             :scan-code?            scan-code?
              :error-message         error-message
              :validate-fn           validate-fn
              :set-qr-code-succeeded (fn [value]
                                       (when on-success-scan
                                         (on-success-scan value))
-                                      (rf/dispatch [:navigate-back]))
-             :set-rescan-timeout    set-rescan-timeout}])
+                                      (rf/dispatch [:navigate-back]))}])
          [rn/view {:style (style/root-container (:top insets))}
           [header
            {:title         title
