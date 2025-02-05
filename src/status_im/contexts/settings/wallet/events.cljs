@@ -146,6 +146,7 @@
   {:fx [[:dispatch
          [:standard-auth/authorize-with-password
           {:blur?             true
+           :skip-biometric?   true
            :theme             :dark
            :auth-button-label (i18n/label :t/confirm)
            :on-auth-success   (fn [password]

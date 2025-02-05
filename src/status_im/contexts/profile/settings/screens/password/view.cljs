@@ -16,6 +16,7 @@
       (rf/dispatch
        [:standard-auth/authorize-with-password
         {:blur?             true
+         :skip-biometric?   true
          :theme             theme
          :auth-button-label (i18n/label :t/biometric-enable-button {:bio-type-label button-label})
          :on-auth-success   (fn [password]

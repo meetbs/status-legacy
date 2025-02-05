@@ -216,24 +216,30 @@
 
 (defn- slide-button
   []
-  (let [loading-swap-proposal?  (rf/sub [:wallet/swap-loading-swap-proposal?])
-        swap-proposal           (rf/sub [:wallet/swap-proposal-without-fees])
-        account                 (rf/sub [:wallet/current-viewing-account])
-        transaction-for-signing (rf/sub [:wallet/swap-transaction-for-signing])
-        sign-on-keycard?        (get-in transaction-for-signing
-                                        [:signingDetails :signOnKeycard])
-        on-auth-success         (rn/use-callback
-                                 #(rf/dispatch [:wallet/prepare-signatures-for-transactions :swap %]))
-        on-complete             (rn/use-callback
-                                 #(rf/dispatch [:wallet/prepare-signatures-for-transactions :swap ""]))]
+  (let [loading-swap-proposal?   (rf/sub [:wallet/swap-loading-swap-proposal?])
+        swap-proposal            (rf/sub [:wallet/swap-proposal-without-fees])
+        account                  (rf/sub [:wallet/current-viewing-account])
+        transaction-for-signing  (rf/sub [:wallet/swap-transaction-for-signing])
+        {:keys [address hashes]} (:signingDetails transaction-for-signing)
+        on-auth-fail             (rn/use-callback
+                                  (fn [error]
+                                    (rf/dispatch [:wallet/on-sign-transaction-error
+                                                  error])))
+        on-auth-success          (rn/use-callback
+                                  (fn [signatures]
+                                    (rf/dispatch [:wallet/send-router-transactions-with-signatures
+                                                  :swap
+                                                  signatures])))]
     [standard-auth/slide-button
-     {:size                :size-48
+     {:sign-payload        hashes
+      :sign-address        address
+      :size                :size-48
       :track-text          (i18n/label :t/slide-to-sign)
       :container-style     {:z-index 2}
       :customization-color (:color account)
       :disabled?           (or loading-swap-proposal? (not swap-proposal))
-      :on-complete         (when sign-on-keycard? on-complete)
       :on-auth-success     on-auth-success
+      :on-auth-fail        on-auth-fail
       :auth-button-label   (i18n/label :t/confirm)}]))
 
 (defn- footer

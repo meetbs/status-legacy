@@ -105,10 +105,10 @@
        (promesa/then (partial rf/call-continuation on-success))
        (promesa/catch (partial rf/call-continuation on-error)))))
 
-(defn sign-transaction-hashes
-  [hashes address password]
+(defn sign-messages
+  [messages address password]
   (-> (promesa/all
-       (for [h hashes]
+       (for [h messages]
          (promesa/let [signature (wallet-rpc/sign-message h address password)]
            {:message   h
             :signature signature})))
@@ -118,9 +118,9 @@
                                         :code  :error/sign-transaction-hashes}))))))
 
 (rf/reg-fx
- :effects.wallet/sign-transaction-hashes
- (fn [{:keys [hashes address password on-success on-error]}]
-   (-> (sign-transaction-hashes hashes address password)
+ :effects.wallet/sign-messages
+ (fn [{:keys [messages address password on-success on-error]}]
+   (-> (sign-messages messages address (security/safe-unmask-data password))
        (promesa/then on-success)
        (promesa/catch on-error))))
 

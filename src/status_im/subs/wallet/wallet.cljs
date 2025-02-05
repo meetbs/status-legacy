@@ -5,6 +5,7 @@
             [status-im.constants :as constants]
             [status-im.contexts.wallet.common.utils :as utils]
             [status-im.contexts.wallet.common.utils.networks :as network-utils]
+            [status-im.contexts.wallet.data-store :as data-store]
             [status-im.contexts.wallet.send.utils :as send-utils]
             [status-im.contexts.wallet.sheets.missing-keypair.view :as missing-keypair]
             [status-im.subs.wallet.add-account.address-to-watch]
@@ -865,9 +866,7 @@
  :wallet/has-partially-operable-accounts?
  :<- [:wallet/accounts]
  (fn [accounts]
-   (->> accounts
-        (some #(= :partially (:operable %)))
-        boolean)))
+   (data-store/partially-operable-accounts? accounts)))
 
 (rf/reg-sub
  :wallet/accounts-names

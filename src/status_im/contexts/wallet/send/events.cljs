@@ -666,6 +666,16 @@
                                                 :text (:message error)}]))}]}))
 
 (rf/reg-event-fx
+ :wallet/on-sign-transaction-error
+ (fn [_ [error]]
+   (log/error
+    "failed to sign transaction"
+    {:error error})
+   {:fx [[:toasts/upsert
+          {:type :negative
+           :text (:message error)}]]}))
+
+(rf/reg-event-fx
  :wallet/prepare-signatures-for-transactions
  (fn [{:keys [db]} [type sha3-pwd]]
    (let [{:keys [hashes address signOnKeycard]} (get-in db
@@ -694,8 +704,8 @@
                                              :hashes      hashes
                                              :on-success  on-success
                                              :on-failure  on-error}])}]]]}
-       {:fx [[:effects.wallet/sign-transaction-hashes
-              {:hashes     hashes
+       {:fx [[:effects.wallet/sign-messages
+              {:messages   hashes
                :address    address
                :password   (security/safe-unmask-data sha3-pwd)
                :on-success on-success

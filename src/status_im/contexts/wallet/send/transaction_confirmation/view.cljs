@@ -286,7 +286,11 @@
                                     :transaction-type   transaction-type}]
                                   (when (and (not loading-suggested-routes?) route (seq route))
                                     [standard-auth/slide-button
-                                     {:size :size-48
+                                     {:sign-payload (get-in transaction-for-signing
+                                                            [:signingDetails :hashes])
+                                      :sign-address (get-in transaction-for-signing
+                                                            [:signingDetails :address])
+                                      :size :size-48
                                       :track-text (if (= transaction-type :tx/bridge)
                                                     (i18n/label :t/slide-to-bridge)
                                                     (i18n/label :t/slide-to-send))
@@ -294,16 +298,14 @@
                                       :disabled? (not transaction-for-signing)
                                       :customization-color account-color
                                       :auth-button-label (i18n/label :t/confirm)
-                                      :on-complete (when sign-on-keycard?
-                                                     #(rf/dispatch
-                                                       [:wallet/prepare-signatures-for-transactions
-                                                        :send
-                                                        ""]))
+                                      :on-auth-fail (fn [error]
+                                                      (rf/dispatch [:wallet/on-sign-transaction-error
+                                                                    error]))
                                       :on-auth-success
-                                      (fn [psw]
-                                        (rf/dispatch
-                                         [:wallet/prepare-signatures-for-transactions :send
-                                          psw]))}])]
+                                      (fn [signatures]
+                                        (rf/dispatch [:wallet/send-router-transactions-with-signatures
+                                                      :send
+                                                      signatures]))}])]
        :gradient-cover?          true
        :customization-color      (:color account)}
       [rn/view

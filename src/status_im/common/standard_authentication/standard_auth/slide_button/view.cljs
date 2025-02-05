@@ -9,29 +9,41 @@
 
 (defn view
   [{:keys [track-text customization-color auth-button-label on-auth-success on-auth-fail
-           auth-button-icon-left size blur? container-style disabled? dependencies on-complete]
+           auth-button-icon-left size blur? container-style disabled? dependencies
+           sign-payload sign-address]
     :or   {container-style {:flex 1}}}]
   (let [theme                (quo.theme/use-theme)
         auth-method          (rf/sub [:auth-method])
         biometric-auth?      (= auth-method constants/auth-method-biometric)
         on-complete-callback (rn/use-callback
                               (fn []
-                                (rf/dispatch [:standard-auth/authorize
-                                              {:auth-button-icon-left auth-button-icon-left
-                                               :theme                 theme
-                                               :blur?                 blur?
-                                               :biometric-auth?       biometric-auth?
-                                               :on-auth-success       on-auth-success
-                                               :on-auth-fail          on-auth-fail
-                                               :auth-button-label     auth-button-label}]))
-                              (vec (conj dependencies on-auth-success on-auth-fail)))
+                                (if (and (seq sign-payload) (seq sign-address))
+                                  (rf/dispatch [:standard-auth/authorize-and-sign
+                                                {:sign-payload          sign-payload
+                                                 :sign-address          sign-address
+                                                 :theme                 theme
+                                                 :blur?                 blur?
+                                                 :on-sign-success       on-auth-success
+                                                 :on-sign-error         on-auth-fail
+                                                 :auth-button-label     auth-button-label
+                                                 :auth-button-icon-left auth-button-icon-left}])
+                                  (rf/dispatch [:standard-auth/authorize
+                                                {:theme                 theme
+                                                 :blur?                 blur?
+                                                 :on-auth-success       on-auth-success
+                                                 :on-auth-fail          on-auth-fail
+                                                 :auth-button-label     auth-button-label
+                                                 :auth-button-icon-left auth-button-icon-left}])))
+                              (vec (conj dependencies
+                                         on-auth-success
+                                         on-auth-fail
+                                         sign-payload
+                                         sign-address)))
         on-slider-complete   (rn/use-callback
                               (fn [reset-slider-fn]
                                 (js/setTimeout #(reset-slider-fn false) 500)
-                                (if (fn? on-complete)
-                                  (on-complete)
-                                  (on-complete-callback)))
-                              [on-complete on-complete-callback])
+                                (on-complete-callback))
+                              [on-complete-callback])
         biometric-type       (rf/sub [:biometrics/supported-type])]
     [quo/slide-button
      {:container-style     container-style

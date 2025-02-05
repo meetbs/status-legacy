@@ -163,15 +163,26 @@
 
 (defn- slide-button
   []
-  (let [loading-swap-proposal?  (rf/sub [:wallet/swap-loading-swap-proposal?])
-        transaction-for-signing (rf/sub [:wallet/swap-transaction-for-signing])
-        swap-proposal           (rf/sub [:wallet/swap-proposal-without-fees])
-        account                 (rf/sub [:wallet/current-viewing-account])
-        account-color           (:color account)
-        sign-on-keycard?        (get-in transaction-for-signing
-                                        [:signingDetails :signOnKeycard])]
+  (let [loading-swap-proposal?   (rf/sub [:wallet/swap-loading-swap-proposal?])
+        transaction-for-signing  (rf/sub [:wallet/swap-transaction-for-signing])
+        swap-proposal            (rf/sub [:wallet/swap-proposal-without-fees])
+        account                  (rf/sub [:wallet/current-viewing-account])
+        account-color            (:color account)
+        {:keys [address hashes]} (:signingDetails transaction-for-signing)
+        on-auth-fail             (rn/use-callback
+                                  (fn [error]
+                                    (rf/dispatch [:wallet/on-sign-transaction-error
+                                                  error])))
+        on-auth-success          (rn/use-callback
+                                  (fn [signatures]
+                                    (rf/dispatch [:wallet/stop-get-swap-proposal])
+                                    (rf/dispatch [:wallet/send-router-transactions-with-signatures
+                                                  :swap
+                                                  signatures])))]
     [standard-auth/slide-button
-     {:size                :size-48
+     {:sign-payload        hashes
+      :sign-address        address
+      :size                :size-48
       :track-text          (i18n/label :t/slide-to-swap)
       :container-style     {:z-index 2}
       :customization-color account-color
@@ -179,14 +190,8 @@
                                (not swap-proposal)
                                (not transaction-for-signing))
       :auth-button-label   (i18n/label :t/confirm)
-      :on-complete         (when sign-on-keycard?
-                             #(rf/dispatch
-                               [:wallet/prepare-signatures-for-transactions
-                                :swap
-                                ""]))
-      :on-auth-success     (fn [data]
-                             (rf/dispatch [:wallet/stop-get-swap-proposal])
-                             (rf/dispatch [:wallet/prepare-signatures-for-transactions :swap data]))}]))
+      :on-auth-success     on-auth-success
+      :on-auth-fail        on-auth-fail}]))
 
 (defn footer
   []
