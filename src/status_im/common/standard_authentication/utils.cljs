@@ -30,6 +30,29 @@
        (some #(when (profile-keypair-keycards? %) %))
        boolean))
 
+(defn all-addresses-from-profile-keypair?
+  [keypairs addresses]
+  (let [profile-keypair   (->> keypairs
+                               vals
+                               (some #(when (= (:type %) :profile) %)))
+        profile-addresses (->> profile-keypair
+                               :accounts
+                               (map :address)
+                               set)]
+    (every? #(contains? profile-addresses %) addresses)))
+
 (defn biometrics-enabled?
   [db]
   (= (:auth-method db) keychain/auth-method-biometric))
+
+(defn transaction-payload
+  [transaction-for-signing]
+  (let [signing-details (:signingDetails transaction-for-signing)
+        address         (:address signing-details)
+        messages        (:hashes signing-details)]
+    (reduce (fn [acc message]
+              (conj acc
+                    {:address address
+                     :message message}))
+            []
+            messages)))

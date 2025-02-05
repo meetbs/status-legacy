@@ -216,23 +216,21 @@
 
 (defn- slide-button
   []
-  (let [loading-swap-proposal?   (rf/sub [:wallet/swap-loading-swap-proposal?])
-        swap-proposal            (rf/sub [:wallet/swap-proposal-without-fees])
-        account                  (rf/sub [:wallet/current-viewing-account])
-        transaction-for-signing  (rf/sub [:wallet/swap-transaction-for-signing])
-        {:keys [address hashes]} (:signingDetails transaction-for-signing)
-        on-auth-fail             (rn/use-callback
-                                  (fn [error]
-                                    (rf/dispatch [:wallet/on-sign-transaction-error
-                                                  error])))
-        on-auth-success          (rn/use-callback
-                                  (fn [signatures]
-                                    (rf/dispatch [:wallet/send-router-transactions-with-signatures
-                                                  :swap
-                                                  signatures])))]
+  (let [loading-swap-proposal?  (rf/sub [:wallet/swap-loading-swap-proposal?])
+        swap-proposal           (rf/sub [:wallet/swap-proposal-without-fees])
+        account                 (rf/sub [:wallet/current-viewing-account])
+        transaction-for-signing (rf/sub [:wallet/swap-transaction-for-signing])
+        on-auth-fail            (rn/use-callback
+                                 (fn [error]
+                                   (rf/dispatch [:wallet/on-sign-transaction-error
+                                                 error])))
+        on-auth-success         (rn/use-callback
+                                 (fn [signatures]
+                                   (rf/dispatch [:wallet/send-router-transactions-with-signatures
+                                                 :swap
+                                                 signatures])))]
     [standard-auth/slide-button
-     {:sign-payload        hashes
-      :sign-address        address
+     {:sign-payload        (standard-auth/transaction-payload transaction-for-signing)
       :size                :size-48
       :track-text          (i18n/label :t/slide-to-sign)
       :container-style     {:z-index 2}

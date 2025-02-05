@@ -248,9 +248,7 @@
                                                           account))}
         user-props                {:full-name to-address
                                    :address   (utils/get-shortened-address
-                                               to-address)}
-        sign-on-keycard?          (get-in transaction-for-signing
-                                          [:signingDetails :signOnKeycard])]
+                                               to-address)}]
     (hot-reload/use-safe-unmount #(rf/dispatch [:wallet/clean-route-data-for-collectible-tx]))
     ;; In token send flow we already have transaction built when
     ;; we reach confirmation screen. But in send collectible flow
@@ -286,10 +284,8 @@
                                     :transaction-type   transaction-type}]
                                   (when (and (not loading-suggested-routes?) route (seq route))
                                     [standard-auth/slide-button
-                                     {:sign-payload (get-in transaction-for-signing
-                                                            [:signingDetails :hashes])
-                                      :sign-address (get-in transaction-for-signing
-                                                            [:signingDetails :address])
+                                     {:sign-payload (standard-auth/transaction-payload
+                                                     transaction-for-signing)
                                       :size :size-48
                                       :track-text (if (= transaction-type :tx/bridge)
                                                     (i18n/label :t/slide-to-bridge)

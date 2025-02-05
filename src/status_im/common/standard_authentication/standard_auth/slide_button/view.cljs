@@ -10,17 +10,16 @@
 (defn view
   [{:keys [track-text customization-color auth-button-label on-auth-success on-auth-fail
            auth-button-icon-left size blur? container-style disabled? dependencies
-           sign-payload sign-address]
+           sign-payload]
     :or   {container-style {:flex 1}}}]
   (let [theme                (quo.theme/use-theme)
         auth-method          (rf/sub [:auth-method])
         biometric-auth?      (= auth-method constants/auth-method-biometric)
         on-complete-callback (rn/use-callback
                               (fn []
-                                (if (and (seq sign-payload) (seq sign-address))
+                                (if (seq sign-payload)
                                   (rf/dispatch [:standard-auth/authorize-and-sign
                                                 {:sign-payload          sign-payload
-                                                 :sign-address          sign-address
                                                  :theme                 theme
                                                  :blur?                 blur?
                                                  :on-sign-success       on-auth-success
@@ -37,8 +36,7 @@
                               (vec (conj dependencies
                                          on-auth-success
                                          on-auth-fail
-                                         sign-payload
-                                         sign-address)))
+                                         sign-payload)))
         on-slider-complete   (rn/use-callback
                               (fn [reset-slider-fn]
                                 (js/setTimeout #(reset-slider-fn false) 500)

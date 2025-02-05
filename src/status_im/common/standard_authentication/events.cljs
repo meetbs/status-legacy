@@ -17,22 +17,43 @@
 ;; TODO: add keycard icon to slide button
 
 (defn authorize-and-sign
-  [{:keys [db]} [{:keys [sign-address sign-payload on-sign-success on-sign-error] :as args}]]
-  (let [keypairs         (get-in db [:wallet :keypairs])
-        keycard-signing? (and (utils/keycard-pairing? db)
-                              (utils/keycard-address? keypairs sign-address))]
-    {:fx [(if keycard-signing?
-            [:dispatch
-             [:standard-auth/authorize-with-keycard
-              {:on-complete (fn [pin]
-                              (rf/dispatch [:keycard/connect-and-sign-hashes
-                                            {:keycard-pin pin
-                                             :address     sign-address
-                                             :hashes      sign-payload
-                                             :on-success  (fn [signatures]
-                                                            (rf/dispatch [:hide-bottom-sheet])
-                                                            (on-sign-success signatures))
-                                             :on-failure  on-sign-error}]))}]]
+  [{:keys [db]} [{:keys [sign-payload on-sign-success on-sign-error] :as args}]]
+  (let [keypairs                            (get-in db [:wallet :keypairs])
+        keycard-pairing?                    (utils/keycard-pairing? db)
+        keycard-keypair?                    (->> sign-payload
+                                                 first
+                                                 :address
+                                                 (utils/keycard-address? keypairs))
+        keycard-signing?                    (and keycard-pairing? keycard-keypair?)
+        all-addresses-from-profile-keypair? (->> sign-payload
+                                                 (map :address)
+                                                 (utils/all-addresses-from-profile-keypair? keypairs))]
+    {:fx [(cond
+            ;; NOTE: signing with both the keycard keypair and a non-keycard keypair (on-device)
+            ;; is not yet supported, since it would require both scanning the keycard and entering
+            ;; the password in the same flow
+            (and keycard-pairing?
+                 (not all-addresses-from-profile-keypair?)) [:dispatch
+                                                             [:keycard/feature-unavailable-show
+                                                              {:theme :dark
+                                                               :feature-name
+                                                               :settings.enable-biometrics}]]
+
+            keycard-signing? [:dispatch
+                              [:standard-auth/authorize-with-keycard
+                               {:on-complete (fn [pin]
+                                               (rf/dispatch
+                                                [:keycard/connect-and-sign-messages
+                                                 {:keycard-pin pin
+                                                  :messages    sign-payload
+                                                  :on-success  (fn [signatures]
+                                                                 (rf/dispatch [:hide-bottom-sheet])
+                                                                 (on-sign-success signatures))
+                                                  :on-failure  on-sign-error}]))}]]
+
+
+
+            :else
             [:dispatch
              [:standard-auth/authorize
               (assoc args
@@ -40,7 +61,6 @@
                      (fn [masked-password]
                        (rf/dispatch [:standard-auth/sign-on-device
                                      {:masked-password masked-password
-                                      :sign-address    sign-address
                                       :sign-payload    sign-payload
                                       :on-success      on-sign-success
                                       :on-error        on-sign-error}])))]])]}))
@@ -48,10 +68,9 @@
 (rf/reg-event-fx :standard-auth/authorize-and-sign authorize-and-sign)
 
 (defn sign-on-device
-  [_ [{:keys [masked-password sign-payload sign-address on-success on-error]}]]
+  [_ [{:keys [masked-password sign-payload on-success on-error]}]]
   {:fx [[:effects.wallet/sign-messages
          {:messages   sign-payload
-          :address    sign-address
           :password   masked-password
           :on-success on-success
           :on-error   on-error}]]})

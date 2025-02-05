@@ -30,8 +30,8 @@
         prepared-hash                 (rf/sub [:wallet-connect/prepared-hash])]
     [rn/view {:style style/auth-container}
      [standard-authentication/slide-button
-      {:sign-payload        [prepared-hash]
-       :sign-address        address
+      {:sign-payload        [{:address address
+                              :message prepared-hash}]
        :size                :size-48
        :track-text          slide-button-text
        :disabled?           (and (not prepared-hash) disabled?)

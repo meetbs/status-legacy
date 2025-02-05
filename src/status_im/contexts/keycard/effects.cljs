@@ -66,16 +66,17 @@
        (promesa/then (keycard.utils/get-on-success args))
        (promesa/catch (keycard.utils/get-on-failure args)))))
 
-(rf/reg-fx :effects.keycard/sign-hashes
- (fn [{:keys [hashes pin path on-success] :as args}]
+(rf/reg-fx :effects.keycard/sign-messages
+ (fn [{:keys [messages-data pin on-success] :as args}]
    (-> (promesa/all
-        (for [hash-data hashes]
+        (for [{:keys [path message address]} messages-data]
           (-> (keycard/sign {:pin       pin
                              :path      path
-                             :hash-data (hex/normalize-hex hash-data)})
+                             :hash-data (hex/normalize-hex message)})
               (promesa/then (fn [signature]
                               {:signature signature
-                               :message   hash-data})))))
+                               :address   address
+                               :message   message})))))
        (promesa/then on-success)
        (promesa/catch (keycard.utils/get-on-failure args)))))
 
