@@ -159,6 +159,7 @@
 (reg-root-key-sub :communities/permissions-checks-for-selection
                   :communities/permissions-checks-for-selection)
 (reg-root-key-sub :communities/channel-permissions-check :communities/channel-permissions-check)
+(reg-root-key-sub :communities/join-requests-for-signing :communities/join-requests-for-signing)
 
 ;;activity center
 (reg-root-key-sub :activity-center :activity-center)

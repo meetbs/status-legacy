@@ -4,6 +4,7 @@
     [quo.theme]
     [react-native.core :as rn]
     [react-native.gesture :as gesture]
+    [status-im.common.standard-authentication.core :as standard-auth]
     [status-im.contexts.communities.actions.accounts-selection.style :as style]
     [status-im.contexts.communities.actions.addresses-for-permissions.view :as addresses-for-permissions]
     [status-im.contexts.communities.actions.airdrop-addresses.view :as airdrop-addresses]
@@ -55,31 +56,28 @@
                                                                :content      airdrop-addresses/view}])))
                                             [can-edit-addresses?])
         confirm-choices                    (rn/use-callback
-                                            (fn []
-                                              (rf/dispatch
-                                               [:standard-auth/authorize
-                                                {:auth-button-label (if can-edit-addresses?
-                                                                      (i18n/label
-                                                                       :t/edit-shared-addresses)
-                                                                      (i18n/label :t/request-to-join))
-                                                 :on-auth-success
-                                                 (fn [password]
-                                                   (rf/dispatch
-                                                    [:communities/request-to-join-with-addresses
-                                                     {:community-id id
-                                                      :password     password}]))}])
+                                            (fn [signature-data]
+                                              (rf/dispatch [:communities/request-to-join-with-addresses
+                                                            {:community-id   id
+                                                             :signature-data signature-data}])
                                               (navigate-back))
-                                            [can-edit-addresses?])
+                                            [can-edit-addresses? id])
         open-permission-sheet              (rn/use-callback
                                             (fn []
                                               (rf/dispatch
                                                [:show-bottom-sheet
                                                 {:content (fn []
                                                             [permissions-sheet/view id])}]))
-                                            [id])]
+                                            [id])
+        join-requests-for-signing          (rf/sub [:communities/join-requests-for-signing-by-id id])]
     (rn/use-mount
      (fn []
        (rf/dispatch [:communities/initialize-permission-addresses id])))
+
+    (rn/use-effect
+     #(when (and (not can-edit-addresses?) (seq revealed-accounts))
+        (rf/dispatch [:communities/prepare-request-to-join-with-addresses id]))
+     [can-edit-addresses? revealed-accounts])
 
     [rn/safe-area-view {:style style/container}
      [quo/page-nav
@@ -143,9 +141,18 @@
          [community-rules/view id])]]
      (when-not can-edit-addresses?
        [rn/view {:style (style/bottom-actions theme)}
-        [quo/slide-button
-         {:size                :size-48
+        [standard-auth/slide-button
+         {:sign-payload        join-requests-for-signing
+          :size                :size-48
           :track-text          (i18n/label :t/slide-to-request-to-join)
-          :track-icon          :i/face-id
+          :auth-button-label   (if can-edit-addresses?
+                                 (i18n/label :t/edit-shared-addresses)
+                                 (i18n/label :t/request-to-join))
           :customization-color color
-          :on-complete         confirm-choices}]])]))
+          :on-auth-success     confirm-choices}]
+        #_[quo/slide-button
+           {:size                :size-48
+            :track-text          (i18n/label :t/slide-to-request-to-join)
+            :track-icon          :i/face-id
+            :customization-color color
+            :on-complete         confirm-choices}]])]))

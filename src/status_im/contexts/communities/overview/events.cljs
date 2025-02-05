@@ -1,7 +1,9 @@
 (ns status-im.contexts.communities.overview.events
   (:require
+    [clojure.string :as string]
     [status-im.contexts.communities.utils :as utils]
     [taoensso.timbre :as log]
+    [utils.hex :as hex]
     [utils.i18n :as i18n]
     [utils.re-frame :as rf]
     [utils.security.core :as security]))
@@ -71,13 +73,12 @@
                                     err))}]})))
 
 (defn request-to-join
-  [{:keys [db]}
-   [{:keys [community-id password]}]]
+  [{:keys [db]} [{:keys [community-id]}]]
   (let [pub-key (get-in db [:profile/profile :public-key])]
     {:fx [[:json-rpc/call
            [{:method     "wakuext_generateJoiningCommunityRequestsForSigning"
              :params     [pub-key community-id []]
-             :on-success [:communities/sign-data community-id password]
+             :on-success [:communities/sign-data community-id]
              :on-error   [:communities/requested-to-join-error community-id]}]]]}))
 
 ;; Event to be called to request to join a community.
@@ -91,7 +92,8 @@
     {:fx [[:json-rpc/call
            [{:method     "wakuext_signData"
              :params     [(map #(assoc % :password (security/safe-unmask-data password)) sign-params)]
-             :on-success [:communities/request-to-join-with-signatures community-id addresses-to-reveal]
+             :on-success [:communities/request-to-join-with-signatures community-id
+                          addresses-to-reveal]
              :on-error   [:communities/requested-to-join-error community-id]}]]]}))
 
 (rf/reg-event-fx :communities/sign-data sign-data)
@@ -151,21 +153,47 @@
                                :category-id  category-id
                                :collapse?    collapse?})}]}))
 
+(defn prepare-request-to-join-with-addresses
+  [{:keys [db]} [community-id]]
+  (let [pub-key             (get-in db [:profile/profile :public-key])
+        addresses-to-reveal (get-in db [:communities/all-addresses-to-reveal community-id])]
+    {:fx [[:effects.community/generate-requests-for-signing
+           {:pub-key             pub-key
+            :community-id        community-id
+            :addresses-to-reveal addresses-to-reveal
+            :on-success          #(rf/dispatch [:communities/on-join-requests-for-signing-success
+                                                community-id
+                                                %])}]]}))
+
+(rf/reg-event-fx :communities/prepare-request-to-join-with-addresses
+ prepare-request-to-join-with-addresses)
+
+(defn on-join-requests-for-signing-success
+  [{:keys [db]} [community-id signing-requests]]
+  (let [requests-for-signing (map (fn [request]
+                                    {:message (:data request)
+                                     :address (-> request :account string/lower-case)})
+                                  signing-requests)]
+    {:db (assoc-in db [:communities/join-requests-for-signing community-id] requests-for-signing)}))
+
+(rf/reg-event-fx :communities/on-join-requests-for-signing-success on-join-requests-for-signing-success)
+
 (defn request-to-join-with-addresses
-  [{:keys [db]}
-   [{:keys [community-id password]}]]
-  (let [pub-key                 (get-in db [:profile/profile :public-key])
-        addresses-to-reveal     (get-in db [:communities/all-addresses-to-reveal community-id])
-        share-future-addresses? (get-in db [:communities/selected-share-all-addresses community-id])
-        airdrop-address         (get-in db [:communities/all-airdrop-addresses community-id])]
+  [{:keys [db]} [{:keys [community-id signature-data]}]]
+  (let [share-future-addresses? (get-in db [:communities/selected-share-all-addresses community-id])
+        airdrop-address         (get-in db [:communities/all-airdrop-addresses community-id])
+        addresses-to-reveal     (map :address signature-data)
+        signatures              (->> signature-data
+                                     (map :signature)
+                                     (map hex/prefix-hex))]
     {:fx [[:effects.community/request-to-join
            {:community-id            community-id
-            :password                password
-            :pub-key                 pub-key
+            :signatures              signatures
             :addresses-to-reveal     addresses-to-reveal
             :airdrop-address         airdrop-address
             :share-future-addresses? share-future-addresses?
-            :on-success              [:communities/requested-to-join]
-            :on-error                [:communities/requested-to-join-error community-id]}]]}))
+            :on-success              #(rf/dispatch [:communities/requested-to-join %])
+            :on-error                #(rf/dispatch [:communities/requested-to-join-error community-id
+                                                    %])}]]}))
 
 (rf/reg-event-fx :communities/request-to-join-with-addresses request-to-join-with-addresses)

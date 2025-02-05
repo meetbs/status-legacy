@@ -16,6 +16,13 @@
        :on-success p-resolve
        :on-error   #(p-reject (str "failed to generate requests for signing\n" %))}))))
 
+(rf/reg-fx
+ :effects.community/generate-requests-for-signing
+ (fn [{:keys [pub-key community-id addresses-to-reveal on-success on-error]}]
+   (-> (generate-requests-for-signing pub-key community-id addresses-to-reveal)
+       (promesa/then on-success)
+       (promesa/catch on-error))))
+
 (defn- sign-data
   [sign-params password]
   (promesa/create
@@ -91,7 +98,7 @@
       [:or [:set string?]
        [:sequential string?]]]
      [:airdrop-address string?]
-     [:share-future-addresses? boolean?]
+     [:share-future-addresses? [:maybe boolean?]]
      [:on-success [:or fn? :schema.re-frame/event]]
      [:on-error [:or fn? :schema.re-frame/event]]
      [:callback fn?]]]
@@ -103,6 +110,12 @@
     (assoc opts :callback edit-shared-addresses-for-community))))
 
 (rf/reg-fx :effects.community/request-to-join
- (fn [opts]
-   (sign-and-call-endpoint
-    (assoc opts :callback request-to-join))))
+ (fn [{:keys [on-success on-error community-id signatures addresses-to-reveal airdrop-address
+              share-future-addresses?]}]
+   (-> (request-to-join community-id
+                        signatures
+                        addresses-to-reveal
+                        airdrop-address
+                        share-future-addresses?)
+       (promesa/then on-success)
+       (promesa/catch on-error))))
