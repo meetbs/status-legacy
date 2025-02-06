@@ -12,14 +12,7 @@
 
 (defn join-community-and-navigate-back
   [id]
-  (rf/dispatch
-   [:standard-auth/authorize
-    {:auth-button-label (i18n/label :t/request-to-join)
-     :on-auth-success   (fn [password]
-                          (rf/dispatch
-                           [:communities/request-to-join
-                            {:community-id id :password password}]))}])
-
+  (rf/dispatch [:communities/request-to-join {:community-id id}])
   (rf/dispatch [:navigate-back]))
 
 (defn view

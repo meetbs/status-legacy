@@ -1,5 +1,6 @@
 (ns status-im.contexts.communities.actions.accounts-selection.effects
   (:require
+    [clojure.string :as string]
     [promesa.core :as promesa]
     [schema.core :as schema]
     [status-im.common.json-rpc.events :as rpc]
@@ -12,7 +13,7 @@
    (fn [p-resolve p-reject]
      (rpc/call
       {:method     :wakuext_generateJoiningCommunityRequestsForSigning
-       :params     [pub-key community-id addresses-to-reveal]
+       :params     [pub-key community-id (or addresses-to-reveal [])]
        :on-success p-resolve
        :on-error   #(p-reject (str "failed to generate requests for signing\n" %))}))))
 
@@ -20,6 +21,10 @@
  :effects.community/generate-requests-for-signing
  (fn [{:keys [pub-key community-id addresses-to-reveal on-success on-error]}]
    (-> (generate-requests-for-signing pub-key community-id addresses-to-reveal)
+       (promesa/then #(map (fn [request]
+                             {:message (:data request)
+                              :address (-> request :account string/lower-case)})
+                           %))
        (promesa/then on-success)
        (promesa/catch on-error))))
 

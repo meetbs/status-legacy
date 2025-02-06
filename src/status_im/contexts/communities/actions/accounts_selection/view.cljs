@@ -149,10 +149,4 @@
                                  (i18n/label :t/edit-shared-addresses)
                                  (i18n/label :t/request-to-join))
           :customization-color color
-          :on-auth-success     confirm-choices}]
-        #_[quo/slide-button
-           {:size                :size-48
-            :track-text          (i18n/label :t/slide-to-request-to-join)
-            :track-icon          :i/face-id
-            :customization-color color
-            :on-complete         confirm-choices}]])]))
+          :on-auth-success     confirm-choices}]])]))
