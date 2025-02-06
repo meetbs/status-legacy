@@ -1,4 +1,5 @@
 (ns status-im.contexts.keycard.effects
+  (:require-macros [status-im.common.promesa.core :as common.promesa])
   (:require [keycard.keycard :as keycard]
             [native-module.core :as native-module]
             [promesa.core :as promesa]
@@ -68,7 +69,10 @@
 
 (rf/reg-fx :effects.keycard/sign-messages
  (fn [{:keys [messages-data pin on-success] :as args}]
-   (-> (promesa/all
+   ;; NOTE: we can't run parallel operations on the keycard (rejects with an error), so we should
+   ;; execute the signings sequentially. Unfortunately, `promesa` has no built-in function that
+   ;; executes promises sequentially which also returns all the results, hence this macro.
+   (-> (common.promesa/all-seq
         (for [{:keys [path message address]} messages-data]
           (-> (keycard/sign {:pin       pin
                              :path      path
