@@ -2,7 +2,6 @@
   (:require
     [status-im.contexts.communities.utils :as utils]
     [taoensso.timbre :as log]
-    [utils.hex :as hex]
     [utils.i18n :as i18n]
     [utils.re-frame :as rf]))
 
@@ -110,7 +109,7 @@
                                :category-id  category-id
                                :collapse?    collapse?})}]}))
 
-(defn prepare-request-to-join-with-addresses
+(defn generate-requests-for-signing
   [{:keys [db]} [community-id]]
   (let [pub-key             (get-in db [:profile/profile :public-key])
         addresses-to-reveal (get-in db [:communities/all-addresses-to-reveal community-id])]
@@ -118,30 +117,26 @@
            {:pub-key             pub-key
             :community-id        community-id
             :addresses-to-reveal addresses-to-reveal
-            :on-success          #(rf/dispatch [:communities/on-join-requests-for-signing-success
+            :on-success          #(rf/dispatch [:communities/on-join-requests-prepared
                                                 community-id
                                                 %])}]]}))
 
-(rf/reg-event-fx :communities/prepare-request-to-join-with-addresses
- prepare-request-to-join-with-addresses)
+(rf/reg-event-fx :communities/generate-requests-for-signing generate-requests-for-signing)
 
-(defn on-join-requests-for-signing-success
+(defn on-join-requests-prepared
   [{:keys [db]} [community-id signing-requests]]
   {:db (assoc-in db
         [:communities/join-requests-for-signing community-id]
         signing-requests)})
 
-(rf/reg-event-fx :communities/on-join-requests-for-signing-success on-join-requests-for-signing-success)
+(rf/reg-event-fx :communities/on-join-requests-prepared on-join-requests-prepared)
 
-(defn request-to-join-with-addresses
+(defn request-to-join
   [{:keys [db]} [{:keys [community-id signature-data]}]]
   (let [share-future-addresses? (get-in db [:communities/selected-share-all-addresses community-id])
+        airdrop-address         (get-in db [:communities/all-airdrop-addresses community-id])
         addresses-to-reveal     (map :address signature-data)
-        airdrop-address         (or (get-in db [:communities/all-airdrop-addresses community-id])
-                                    (first addresses-to-reveal))
-        signatures              (->> signature-data
-                                     (map :signature)
-                                     (map hex/prefix-hex))]
+        signatures              (utils/extract-join-request-signatures signature-data)]
     {:fx [[:effects.community/request-to-join
            {:community-id            community-id
             :signatures              signatures
@@ -152,4 +147,4 @@
             :on-error                #(rf/dispatch [:communities/requested-to-join-error community-id
                                                     %])}]]}))
 
-(rf/reg-event-fx :communities/request-to-join-with-addresses request-to-join-with-addresses)
+(rf/reg-event-fx :communities/request-to-join request-to-join)
