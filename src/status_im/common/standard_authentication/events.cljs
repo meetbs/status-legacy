@@ -13,9 +13,6 @@
     [utils.re-frame :as rf]
     [utils.security.core :as security]))
 
-;; TODO: add malli schemas
-;; TODO: add keycard icon to slide button
-
 (defn authorize-and-sign
   [{:keys [db]} [{:keys [sign-payload on-sign-success on-sign-error] :as args}]]
   (let [keypairs                            (get-in db [:wallet :keypairs])
@@ -65,6 +62,7 @@
                                       :on-success      on-sign-success
                                       :on-error        on-sign-error}])))]])]}))
 
+(schema/=> authorize-and-sign events-schema/?authorize-and-sign)
 (rf/reg-event-fx :standard-auth/authorize-and-sign authorize-and-sign)
 
 (defn sign-on-device
@@ -120,9 +118,9 @@
   [{:keys [db]} [on-done]]
   (let [key-uid  (get-in db [:profile/profile :key-uid])
         keycard? (utils/keycard-pairing? db)]
-    {:fx [[(if keycard?
-             [:keychain/get-keycard-keys [key-uid on-done]]
-             [:keychain/get-user-password [key-uid on-done]])]]}))
+    {:fx [(if keycard?
+            [:keychain/get-keycard-keys [key-uid on-done]]
+            [:keychain/get-user-password [key-uid on-done]])]}))
 
 (rf/reg-event-fx :standard-auth/get-keychain-key get-keychain-key)
 
@@ -152,7 +150,7 @@
 (rf/reg-event-fx :standard-auth/on-biometric-fail on-biometric-fail)
 
 (defn- bottom-sheet-password-view
-  [{:keys [on-auth-success auth-button-icon-left auth-button-label skip-biometric?] :as args}]
+  [{:keys [on-auth-success auth-button-icon-left auth-button-label skip-biometrics?] :as args}]
   (fn []
     (let [auth-method        (rf/sub [:auth-method])
           biometric-enabled? (= auth-method keychain/auth-method-biometric)]
@@ -160,7 +158,7 @@
        {:on-enter-password   #(rf/dispatch [:standard-auth/finish-auth
                                             {:masked-password (security/hash-masked-password %)
                                              :on-auth-success on-auth-success}])
-        :on-press-biometrics (when (and (not skip-biometric?) biometric-enabled?)
+        :on-press-biometrics (when (and (not skip-biometrics?) biometric-enabled?)
                                #(rf/dispatch [:standard-auth/authorize-with-biometric args]))
         :button-icon-left    auth-button-icon-left
         :button-label        auth-button-label}])))
