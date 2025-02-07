@@ -37,7 +37,7 @@
                                                              [:keycard/feature-unavailable-show
                                                               {:theme :dark
                                                                :feature-name
-                                                               :settings.enable-biometrics}]]
+                                                               :standard-auth/multiple-keypair-signing}]]
 
             keycard-signing? [:dispatch
                               [:standard-auth/authorize-with-keycard

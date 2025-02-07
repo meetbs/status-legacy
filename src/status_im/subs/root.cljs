@@ -17,6 +17,7 @@
     status-im.subs.profile
     status-im.subs.settings
     status-im.subs.shell
+    status-im.subs.standard-authentication
     status-im.subs.wallet.activities
     status-im.subs.wallet.buy
     status-im.subs.wallet.collectibles
