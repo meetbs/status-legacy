@@ -70,34 +70,6 @@
                                     community-id
                                     err))}]})))
 
-(defn request-to-join
-  [{:keys [db]} [{:keys [community-id]}]]
-  (let [pub-key (get-in db [:profile/profile :public-key])]
-    {:fx [[:effects.community/generate-requests-for-signing
-           {:pub-key      pub-key
-            :community-id community-id
-            :on-success   #(rf/dispatch [:communities/sign-data community-id %])
-            :on-error     #(rf/dispatch [:communities/requested-to-join-error community-id])}]]}))
-
-;; Event to be called to request to join a community.
-;; This event will generate the data to be signed and then call the sign-data event.
-;; This is the only event that should be called from the UI.
-(rf/reg-event-fx :communities/request-to-join request-to-join)
-
-(defn sign-data
-  [_ [community-id sign-params]]
-  {:fx [[:dispatch
-         [:standard-auth/authorize-and-sign
-          {:sign-payload      sign-params
-           :auth-button-label (i18n/label :t/request-to-join)
-           :on-sign-success   #(rf/dispatch [:communities/request-to-join-with-addresses
-                                             {:community-id   community-id
-                                              :signature-data %}])
-           :on-sign-error     #(rf/dispatch [:communities/requested-to-join-error community-id
-                                             %])}]]]})
-
-(rf/reg-event-fx :communities/sign-data sign-data)
-
 (rf/reg-event-fx :communities/requested-to-join-error
  (fn [{:keys [db]} [community-id error]]
    (log/error "failed to request to join community"
