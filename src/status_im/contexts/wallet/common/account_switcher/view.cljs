@@ -22,13 +22,15 @@
 
 (defn view
   [{:keys [type on-press accessibility-label icon-name switcher-type margin-top params
-           show-dapps-button?]
+           show-dapps-button? address]
     :or   {icon-name           :i/close
            accessibility-label :top-bar
            switcher-type       :account-options
            show-dapps-button?  false
            type                :no-title}}]
-  (let [{:keys [color emoji watch-only?]} (rf/sub [:wallet/current-viewing-account])
+  (let [{:keys [color emoji watch-only?]} (if address
+                                            (rf/sub [:wallet/account-by-address address])
+                                            (rf/sub [:wallet/current-viewing-account]))
         networks                          (rf/sub [:wallet/selected-network-details])
         sending-collectible?              (rf/sub [:wallet/sending-collectible?])]
     [quo/page-nav

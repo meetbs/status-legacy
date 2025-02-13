@@ -663,11 +663,14 @@
 (rf/reg-event-fx
  :wallet/handle-suggested-routes
  (fn [{:keys [db]} [data]]
-   (let [{send :send swap? :swap} (-> db :wallet :ui)
-         skip-processing-routes?  (:skip-processing-suggested-routes? send)
-         clean-user-tx-settings?  (get-in db
-                                          [:wallet :ui :send :custom-tx-settings
-                                           :delete-on-routes-update?])]
+   (let [{send :send}            (-> db :wallet :ui)
+         skip-processing-routes? (:skip-processing-suggested-routes? send)
+         routes-uuid             (:Uuid data)
+         swap?                   (utils/swap-flow? db routes-uuid)
+         send?                   (utils/send-flow? db routes-uuid)
+         clean-user-tx-settings? (get-in db
+                                         [:wallet :ui :send :custom-tx-settings
+                                          :delete-on-routes-update?])]
      (when (or swap? (not skip-processing-routes?))
        (let [{error-code :code
               :as        error} (:ErrorResponse data)
@@ -684,9 +687,9 @@
           {:fx [[:dispatch
                  (cond
                    (and failure? swap?) [:wallet/swap-proposal-error error]
-                   failure?             [:wallet/suggested-routes-error error-message]
+                   (and failure? send?) [:wallet/suggested-routes-error error-message]
                    swap?                [:wallet/swap-proposal-success (fix-routes data)]
-                   :else                [:wallet/suggested-routes-success (fix-routes data)
+                   send?                [:wallet/suggested-routes-success (fix-routes data)
                                          enough-assets?])]]}))))))
 
 (rf/reg-event-fx

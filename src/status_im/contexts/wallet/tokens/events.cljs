@@ -1,11 +1,12 @@
 (ns status-im.contexts.wallet.tokens.events
-  (:require [re-frame.core :as rf]
-            [status-im.constants :as constants]
-            [status-im.contexts.wallet.tokens.data :as tokens-data]
-            [status-im.contexts.wallet.tokens.effects]
-            [taoensso.timbre :as log]
-            [utils.address]
-            [utils.ethereum.chain :as chain]))
+  (:require
+    [re-frame.core :as rf]
+    [status-im.constants :as constants]
+    [status-im.contexts.wallet.tokens.data :as tokens-data]
+    [status-im.contexts.wallet.tokens.effects]
+    [taoensso.timbre :as log]
+    [utils.address]
+    [utils.ethereum.chain :as chain]))
 
 (rf/reg-event-fx
  :wallet.tokens/get-token-list
@@ -83,7 +84,8 @@
                        {:sources                    (:sources tokens)
                         :supported-chains-by-symbol supported-chains-by-symbol
                         :by-address                 (-> tokens :by-address vals)
-                        :by-symbol                  by-symbol-vals})
+                        :by-symbol                  by-symbol-vals
+                        :normalized-tokens          (tokens-data/normalized-tokens data chain-ids)})
              (assoc-in [:wallet :ui :loading]
                        {:token-list    false
                         :market-values true

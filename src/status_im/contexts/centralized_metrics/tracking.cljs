@@ -40,7 +40,8 @@
   #{;; Tabs
     :communities-stack
     :chats-stack
-    :wallet-stack})
+    :wallet-stack
+    :trading-stack})
 
 (defn track-view-id-event
   [view-id]

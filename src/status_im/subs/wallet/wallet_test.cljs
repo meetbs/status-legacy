@@ -820,7 +820,7 @@
       #(assoc-in % [:wallet :ui :create-account :selected-keypair-uid] "key-uid"))
     (is (= "key-uid" (rf/sub [sub-name])))))
 
-(h/deftest-sub :wallet/current-viewing-account-tokens-filtered
+(h/deftest-sub :wallet/account-tokens-filtered
   [sub-name]
   (testing "current viewing tokens filtered"
     (swap! rf-db/app-db

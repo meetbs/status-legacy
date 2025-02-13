@@ -480,3 +480,23 @@
       (filter (fn [{:keys [tokens]}]
                 (some positive-balance-in-any-chain? tokens))
               operable-account))))
+
+(defn balances-by-account
+  [accounts]
+  (letfn [(add-symbol-with-balances
+            [acc token]
+            (assoc acc (:symbol token) (:balances-per-chain token)))
+          (balances-per-symbol
+            [account]
+            (reduce add-symbol-with-balances {} (:tokens account)))
+          (add-address-with-balances [acc [address account]]
+            (assoc acc address (balances-per-symbol account)))]
+    (reduce add-address-with-balances {} accounts)))
+
+(defn swap-flow?
+  [db route-uuid]
+  (= route-uuid (-> db :wallet :ui :swap :last-request-uuid)))
+
+(defn send-flow?
+  [db route-uuid]
+  (= route-uuid (-> db :wallet :ui :send :last-request-uuid)))

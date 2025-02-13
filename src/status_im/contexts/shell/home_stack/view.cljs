@@ -9,7 +9,8 @@
     [status-im.contexts.shell.constants :as shell.constants]
     [status-im.contexts.shell.home-stack.style :as style]
     [status-im.contexts.shell.state :as state]
-    [status-im.contexts.wallet.home.view :as wallet]))
+    [status-im.contexts.wallet.home.view :as wallet]
+    [status-im.contexts.wallet.trading.home.view :as trading]))
 
 (defn load-stack?
   [stack-id]
@@ -17,7 +18,8 @@
     :communities-stack @state/load-communities-stack?
     :chats-stack       @state/load-chats-stack?
     :browser-stack     @state/load-browser-stack?
-    :wallet-stack      @state/load-wallet-stack?))
+    :wallet-stack      @state/load-wallet-stack?
+    :trading-stack     @state/load-trading-stack?))
 
 (defn- f-stack-view
   [stack-id shared-values]
@@ -32,6 +34,7 @@
      :communities-stack [communities/view]
      :chats-stack       [chat/view]
      :wallet-stack      [wallet/view]
+     :trading-stack     [trading/view]
      :browser-stack     [browser.stack/browser-stack]
      [:<>])])
 
@@ -47,4 +50,5 @@
      [lazy-screen :communities-stack shared-values]
      [lazy-screen :chats-stack shared-values]
      [lazy-screen :browser-stack shared-values]
+     [lazy-screen :trading-stack shared-values]
      [lazy-screen :wallet-stack shared-values]]))

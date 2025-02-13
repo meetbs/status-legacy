@@ -51,6 +51,9 @@
        "pending-transaction-status-changed"
        {:fx
         [[:dispatch
+          [:wallet.routes/pending-transaction-status-changed
+           (transforms/js->clj event-js)]]
+         [:dispatch
           [:wallet/pending-transaction-status-changed-received
            (transforms/js->clj event-js)]]]}
 

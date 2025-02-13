@@ -10,6 +10,26 @@
             [utils.money :as money]
             [utils.number :as number]))
 
+(rf/reg-event-fx :wallet.swap/initialize-state
+ (fn [{:keys [db]} [{:keys [asset-to-pay asset-to-receive network launch-screen start-point] :as opts}]]
+   (let [all-initialized? (every? (complement nil?) (vals opts))]
+     (cond-> {:db (-> db
+                      (assoc-in [:wallet :ui :swap :asset-to-pay] asset-to-pay)
+                      (assoc-in [:wallet :ui :swap :asset-to-receive] asset-to-receive)
+                      (assoc-in [:wallet :ui :swap :network] network)
+                      (assoc-in [:wallet :ui :swap :launch-screen] launch-screen)
+                      (assoc-in [:wallet :ui :swap :start-point] start-point))}
+
+       all-initialized? (assoc :fx
+                               [[:dispatch [:wallet.swap/set-default-slippage]]
+                                [:dispatch
+                                 [:centralized-metrics/track :metric/swap-start
+                                  {:network       (:chain-id network)
+                                   :pay_token     (:symbol asset-to-pay)
+                                   :receive_token (:symbol asset-to-receive)
+                                   :start_point   start-point
+                                   :launch_screen launch-screen}]]])))))
+
 (rf/reg-event-fx :wallet.swap/start
  (fn [{:keys [db]} [{:keys [network asset-to-receive open-new-screen? from-account] :as data}]]
    (let [{:keys [wallet]}       db
@@ -34,44 +54,42 @@
          network'               (or network
                                     (swap-utils/select-network asset-to-pay))
          start-point            (if open-new-screen? :action-menu :swap-button)]
-     {:db (-> db
-              (assoc-in [:wallet :ui :swap :asset-to-pay] asset-to-pay)
-              (assoc-in [:wallet :ui :swap :asset-to-receive] asset-to-receive)
-              (assoc-in [:wallet :ui :swap :network] network')
-              (assoc-in [:wallet :ui :swap :launch-screen] view-id)
-              (assoc-in [:wallet :ui :swap :start-point] start-point))
-      :fx (if (and multi-account-balance? root-screen? (not from-account))
-            [[:dispatch [:open-modal :screen/wallet.swap-select-account]]]
-            (if network'
-              [[:dispatch [:wallet/switch-current-viewing-account (:address account)]]
-               [:dispatch
-                (if open-new-screen?
-                  [:open-modal :screen/wallet.setup-swap]
-                  [:navigate-to-within-stack
-                   [:screen/wallet.setup-swap :screen/wallet.swap-select-asset-to-pay]])]
-               [:dispatch
-                [:centralized-metrics/track :metric/swap-start
-                 {:network       (:chain-id network)
-                  :pay_token     (:symbol asset-to-pay)
-                  :receive_token (:symbol asset-to-receive)
-                  :start_point   start-point
-                  :launch_screen view-id}]]
-               [:dispatch [:wallet.swap/set-default-slippage]]]
-              [[:dispatch
-                [:show-bottom-sheet
-                 {:content (fn []
-                             [network-selection/view
-                              {:token-symbol      (:symbol asset-to-pay)
-                               :on-select-network (fn [network]
-                                                    (rf/dispatch [:hide-bottom-sheet])
-                                                    (rf/dispatch
-                                                     [:wallet.swap/start
-                                                      {:asset-to-pay asset-to-pay
-                                                       :asset-to-receive asset-to-receive
-                                                       :network network
-                                                       :open-new-screen?
-                                                       open-new-screen?
-                                                       :from-account from-account}]))}])}]]]))})))
+     {:fx (into [[:dispatch
+                  [:wallet.swap/initialize-state
+                   {:asset-to-pay     asset-to-pay
+                    :asset-to-receive asset-to-receive
+                    :network          network'
+                    :launch-screen    view-id
+                    :start-point      start-point}]]]
+                (cond
+                  (and multi-account-balance?
+                       root-screen?
+                       (not from-account))
+                  [[:dispatch [:open-modal :screen/wallet.swap-select-account]]]
+
+                  network'
+                  [[:dispatch [:wallet/switch-current-viewing-account (:address account)]]
+                   [:dispatch
+                    (if open-new-screen?
+                      [:open-modal :screen/wallet.setup-swap]
+                      [:navigate-to-within-stack
+                       [:screen/wallet.setup-swap :screen/wallet.swap-select-asset-to-pay]])]]
+
+                  (not network')
+                  [[:dispatch
+                    [:show-bottom-sheet
+                     {:content (fn []
+                                 [network-selection/view
+                                  {:token-symbol      (:symbol asset-to-pay)
+                                   :on-select-network (fn [network]
+                                                        (rf/dispatch [:hide-bottom-sheet])
+                                                        (rf/dispatch
+                                                         [:wallet.swap/start
+                                                          {:asset-to-pay asset-to-pay
+                                                           :asset-to-receive asset-to-receive
+                                                           :network network
+                                                           :open-new-screen? open-new-screen?
+                                                           :from-account from-account}]))}])}]]]))})))
 
 (rf/reg-event-fx :wallet.swap/select-asset-to-pay
  (fn [{:keys [db]} [{:keys [token]}]]

@@ -12,3 +12,4 @@
 (def load-chats-stack? (reagent/atom false))
 (def load-wallet-stack? (reagent/atom false))
 (def load-browser-stack? (reagent/atom false))
+(def load-trading-stack? (reagent/atom false))

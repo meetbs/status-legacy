@@ -36,8 +36,9 @@
 (def gesture-values (atom {}))
 
 (defn get-sheet-gesture
-  [translate-y bg-opacity window-height on-close]
+  [translate-y bg-opacity window-height on-close disable-gestures?]
   (-> (gesture/gesture-pan)
+      (gesture/enabled (not disable-gestures?))
       (gesture/on-start
        (fn [_]
          (swap! gesture-values assoc :pan-y (reanimated/get-shared-value translate-y))))
@@ -64,8 +65,9 @@
   [{:keys [hide? insets]}
    {:keys [content selected-item padding-bottom-override border-radius on-close shell?
            gradient-cover? customization-color hide-handle? blur-radius
-           hide-on-background-press?]
+           hide-on-background-press? dim-background? disable-gestures?]
     :or   {border-radius             12
+           dim-background?           true
            hide-on-background-press? true}}]
   (let [theme                             (quo.theme/use-theme)
         {window-height :height}           (rn/get-window)
@@ -90,7 +92,8 @@
         sheet-gesture                     (rn/use-memo #(get-sheet-gesture translate-y
                                                                            bg-opacity
                                                                            window-height
-                                                                           on-close)
+                                                                           on-close
+                                                                           disable-gestures?)
                                                        [window-height on-close])
         selected-item-smaller-than-sheet? (< item-height
                                              (- window-height
@@ -127,7 +130,9 @@
        {:style (reanimated/apply-animations-to-style
                 {:opacity bg-opacity}
                 {:flex             1
-                 :background-color (if shell? colors/neutral-100-opa-60 colors/neutral-100-opa-70)})}]]
+                 :background-color (if dim-background?
+                                     (if shell? colors/neutral-100-opa-60 colors/neutral-100-opa-70)
+                                     :transparent)})}]]
      ;; sheet
      [gesture/gesture-detector {:gesture sheet-gesture}
       [reanimated/view

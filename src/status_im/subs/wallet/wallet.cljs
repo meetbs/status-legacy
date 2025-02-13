@@ -91,6 +91,21 @@
  :-> :market-values-per-token)
 
 (rf/reg-sub
+ :wallet/supported-chains-by-symbol
+ :<- [:wallet/tokens]
+ :-> :supported-chains-by-symbol)
+
+(rf/reg-sub
+ :wallet/supported-networks-for-symbol
+ :<- [:wallet/supported-chains-by-symbol]
+ :<- [:wallet/network-details]
+ (fn [[chains-by-symbol network-details] [_ token-symbol]]
+   (println :chain-ids (get chains-by-symbol token-symbol) :symbol token-symbol)
+   (->> (get chains-by-symbol token-symbol)
+        (map (fn [chain-id]
+               (some #(when (= chain-id (:chain-id %)) %) network-details))))))
+
+(rf/reg-sub
  :wallet/tokens-loading
  :<- [:wallet/ui]
  :-> :tokens-loading)
@@ -103,6 +118,15 @@
         vals
         (some true?)
         boolean)))
+
+(rf/reg-sub
+ :wallet/home-tokens-loaded?
+ :<- [:wallet/tokens-loading]
+ (fn [tokens-loading]
+   (and (seq tokens-loading)
+        (->> tokens-loading
+             vals
+             (every? false?)))))
 
 (rf/reg-sub
  :wallet/current-viewing-account-tokens-loading?
@@ -381,6 +405,17 @@
  :-> :derivation-path-state)
 
 (rf/reg-sub
+ :wallet/accounts-by-address
+ :<- [:wallet]
+ :-> :accounts)
+
+(rf/reg-sub
+ :wallet/account-by-address
+ :<- [:wallet/accounts-by-address]
+ (fn [accounts [_ address]]
+   (get accounts address)))
+
+(rf/reg-sub
  :wallet/accounts
  :<- [:wallet]
  :<- [:wallet/network-details]
@@ -477,6 +512,16 @@
                 :formatted-balance formatted-balance)))))
 
 (rf/reg-sub
+ :wallet/current-viewing-account-address-or-default
+ :<- [:wallet/current-viewing-account-address]
+ :<- [:wallet/accounts]
+ (fn [[current-address accounts]]
+   (or current-address
+       (-> accounts
+           utils/get-default-account
+           :address))))
+
+(rf/reg-sub
  :wallet/current-viewing-account-or-default
  :<- [:wallet/accounts]
  :<- [:wallet/current-viewing-account-address]
@@ -512,14 +557,17 @@
    (utils/filter-tokens-in-chains tokens chain-ids)))
 
 (rf/reg-sub
- :wallet/current-viewing-account-tokens-filtered
- :<- [:wallet/current-viewing-account-or-default]
+ :wallet/account-tokens-filtered
+ :<- [:wallet/current-viewing-account-address]
+ :<- [:wallet/accounts-by-address]
  :<- [:wallet/network-details]
  :<- [:wallet/wallet-send]
  :<- [:profile/currency]
  :<- [:wallet/prices-per-token]
- (fn [[account networks send-data currency price-per-token] [_ {:keys [query chain-ids hide-token-fn]}]]
+ (fn [[current-address accounts networks send-data currency price-per-token]
+      [_ {:keys [address query chain-ids hide-token-fn]}]]
    (let [tx-type       (:tx-type send-data)
+         account       (get accounts (or address current-address))
          tokens        (->> (:tokens account)
                             (map
                              (fn [token]
@@ -951,3 +999,47 @@
                                      constants/min-token-decimals-to-display)
                  :asset-pay-symbol  token-symbol)))
       accounts))))
+
+(rf/reg-sub
+ :wallet/balances
+ :<- [:wallet/accounts-by-address]
+ (fn [accounts]
+   (utils/balances-by-account accounts)))
+
+(rf/reg-sub
+ :wallet/balance-for-token
+ :<- [:wallet/balances]
+ (fn [balances [_ address token-symbol chain-id]]
+   (get-in balances [address token-symbol chain-id])))
+
+(rf/reg-sub
+ :wallet/normalized-tokens
+ :<- [:wallet/tokens]
+ :-> :normalized-tokens)
+
+(rf/reg-sub
+ :wallet/token-for-symbol
+ :<- [:wallet/normalized-tokens]
+ (fn [tokens [_ token-symbol]]
+   (get tokens token-symbol)))
+
+(rf/reg-sub
+ :wallet/token-balance
+ :<- [:wallet/normalized-tokens]
+ :<- [:wallet/balances]
+ :<- [:profile/currency]
+ :<- [:profile/currency-symbol]
+ :<- [:wallet/prices-per-token]
+ (fn [[tokens balances currency currency-symbol prices-per-token] [_ address token-symbol chain-id]]
+   (let [token             (get-in tokens [token-symbol chain-id])
+         balance-for-chain (get-in balances [address token-symbol chain-id])
+         total-balance     (money/token->unit (:raw-balance balance-for-chain) (:decimals token))
+         fiat-value        (utils/calculate-token-fiat-value
+                            {:currency         currency
+                             :balance          total-balance
+                             :token            token
+                             :prices-per-token prices-per-token})
+         crypto-formatted  (utils/get-standard-crypto-format token total-balance prices-per-token)
+         fiat-formatted    (utils/fiat-formatted-for-ui currency-symbol fiat-value)]
+     {:crypto (str crypto-formatted " " token-symbol)
+      :fiat   fiat-formatted})))

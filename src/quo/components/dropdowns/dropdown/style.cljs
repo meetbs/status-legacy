@@ -12,6 +12,13 @@
 (def left-icon
   {:margin-right gap})
 
+(defn left-image
+  [size border-radius]
+  {:margin-right  gap
+   :width         (- size gap)
+   :height        (- size gap)
+   :border-radius border-radius})
+
 (defn right-icon
   [label-color]
   {:color        label-color

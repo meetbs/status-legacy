@@ -169,6 +169,12 @@
     (when-let [d (from-decimal decimals)]
       (.dividedBy bn ^js (bignumber d)))))
 
+(defn unit->token
+  [n decimals]
+  (when-let [^js bn (bignumber n)]
+    (when-let [d (from-decimal decimals)]
+      (.mul bn ^js (bignumber d)))))
+
 (defn with-precision
   [n decimals]
   (when-let [^js bn (bignumber n)]

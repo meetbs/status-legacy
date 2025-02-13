@@ -39,3 +39,17 @@
           :key-fn
           (fn [{:keys [chainId address] :as token}]
             (str chainId "-" (if (get-in token [:communityData :id]) address (:symbol token)))))))
+
+(defn normalized-tokens
+  [data chain-ids]
+  (->> data
+       (mapcat :tokens)
+       (reduce (fn [acc token]
+                 (let [token-symbol        (:symbol token)
+                       chain-id            (:chainId token)
+                       supported-chain-id? (some #{chain-id} chain-ids)
+                       token-added?        (get-in acc [token-symbol chain-id])]
+                   (if (and supported-chain-id? (not token-added?))
+                     (assoc-in acc [token-symbol chain-id] token)
+                     acc)))
+               {})))

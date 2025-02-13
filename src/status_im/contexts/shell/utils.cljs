@@ -17,6 +17,7 @@
     :communities-stack (reset! state/load-communities-stack? true)
     :chats-stack       (reset! state/load-chats-stack? true)
     :wallet-stack      (reset! state/load-wallet-stack? true)
+    :trading-stack     (reset! state/load-trading-stack? true)
     :browser-stack     (reset! state/load-browser-stack? true)
     ""))
 
@@ -33,4 +34,5 @@
     (reset! state/load-communities-stack? (= selected-stack-id :communities-stack))
     (reset! state/load-chats-stack? (= selected-stack-id :chats-stack))
     (reset! state/load-wallet-stack? (= selected-stack-id :wallet-stack))
+    (reset! state/load-trading-stack? (= selected-stack-id :trading-stack))
     (reset! state/load-browser-stack? (= selected-stack-id :browser-stack))))

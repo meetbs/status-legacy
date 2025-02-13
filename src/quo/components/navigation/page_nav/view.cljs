@@ -25,22 +25,25 @@
    :blur        :grey})
 
 (defn- page-nav-base
-  [{:keys [margin-top background on-press accessibility-label icon-name behind-overlay? align-center?]
+  [{:keys [margin-top background on-press accessibility-label icon-name behind-overlay? align-center?
+           left-component]
     :or   {background :white}}
    & children]
   (into [rn/view {:style (style/container margin-top)}
-         (when icon-name
+         (when (or icon-name left-component)
            [rn/view (when align-center? {:style style/icon-container})
-            [button/button
-             {:type                (button-type background)
-              :icon-only?          true
-              :size                32
-              :on-press            on-press
-              :background          (if behind-overlay?
-                                     :blur
-                                     (when (button-properties/backgrounds background) background))
-              :accessibility-label accessibility-label}
-             icon-name]])]
+            (if icon-name
+              [button/button
+               {:type                (button-type background)
+                :icon-only?          true
+                :size                32
+                :on-press            on-press
+                :background          (if behind-overlay?
+                                       :blur
+                                       (when (button-properties/backgrounds background) background))
+                :accessibility-label accessibility-label}
+               icon-name]
+              [left-component])])]
         children))
 
 (defn- right-section-spacing [] [rn/view {:style style/right-actions-spacing}])
@@ -114,22 +117,19 @@
       title]]))
 
 (defn- dropdown-center
-  [{:keys [background dropdown-on-press dropdown-selected? dropdown-text
-           center-content-container-style]}]
-  (let [theme          (quo.theme/use-theme)
-        dropdown-type  (cond
-                         (= background :photo)                      :grey
-                         (and (= theme :dark) (= background :blur)) :grey
-                         :else                                      :ghost)
-        dropdown-state (if dropdown-selected? :active :default)]
+  [{:keys [background dropdown-props center-content-container-style]}]
+  (let [theme         (quo.theme/use-theme)
+        dropdown-type (cond
+                        (= background :photo)                      :grey
+                        (and (= theme :dark) (= background :blur)) :grey
+                        :else                                      :ghost)]
     [reanimated/view {:style center-content-container-style}
      [dropdown/view
-      {:type       dropdown-type
-       :state      dropdown-state
-       :size       :size-32
-       :background (when (dropdown-properties/backgrounds background) background)
-       :on-press   dropdown-on-press}
-      dropdown-text]]))
+      (merge {:type       dropdown-type
+              :size       :size-32
+              :background (when (dropdown-properties/backgrounds background) background)}
+             dropdown-props)
+      (:dropdown-text dropdown-props)]]))
 
 (defn- token-center
   [{:keys [background token-logo token-name token-abbreviation center-content-container-style]}]
@@ -215,6 +215,7 @@
   - accessibility-label
   - on-press: callback for left button
   - icon-name: icon for left button
+  - left-component: custom left component instead of icon
   - right-side (optional):
       - vector of maps to render buttons, e.g.:
         {:icon-name           :i/my-icon
@@ -295,7 +296,7 @@
         {:background                background
          :content                   right-side
          :max-actions               1
-         :support-account-switcher? false}]]
+         :support-account-switcher? true}]]
 
       :token
       [page-nav-base props

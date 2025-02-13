@@ -191,15 +191,20 @@
     (when $
       (assoc $ :chain-id chain-id))))
 
+(defn add-details-to-network
+  [network]
+  (-> network
+      :chain-id
+      get-network-details
+      (assoc
+       :chain-id         (:chain-id network)
+       :related-chain-id (:related-chain-id network)
+       :layer            (:layer network))))
+
 (defn sorted-networks-with-details
   [networks]
   (->> networks
-       (map
-        (fn [{:keys [chain-id related-chain-id layer]}]
-          (assoc (get-network-details chain-id)
-                 :chain-id         chain-id
-                 :related-chain-id related-chain-id
-                 :layer            layer)))
+       (map add-details-to-network)
        (sort-by (juxt :layer :short-name))))
 
 (defn format-address

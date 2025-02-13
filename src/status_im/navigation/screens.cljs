@@ -1,3 +1,4 @@
+
 (ns status-im.navigation.screens
   (:require
     [legacy.status-im.ui.screens.screens :as old-screens]
@@ -155,6 +156,10 @@
     [status-im.contexts.wallet.swap.set-spending-cap.view :as wallet-swap-set-spending-cap]
     [status-im.contexts.wallet.swap.setup-swap.view :as wallet-swap-setup-swap]
     [status-im.contexts.wallet.swap.swap-confirmation.view :as wallet-swap-confirmation]
+    [status-im.contexts.wallet.trading.swap.approval-confirmation.view :as
+     trading-swap-approval-confirmation]
+    [status-im.contexts.wallet.trading.swap.swap-confirmation.view :as
+     trading-swap-confirmation]
     [status-im.contexts.wallet.wallet-connect.modals.send-transaction.view :as
      wallet-connect-send-transaction]
     [status-im.contexts.wallet.wallet-connect.modals.session-proposal.view :as
@@ -165,7 +170,6 @@
     [status-im.navigation.options :as options]
     [status-im.navigation.transitions :as transitions]
     [utils.collection]))
-
 (def chat-screens
   [{:name      :start-a-new-chat
     :metrics   {:track?   true
@@ -717,6 +721,19 @@
     :options   {:modalPresentationStyle :overCurrentContext}
     :component wallet-swap-confirmation/view}])
 
+(def trading-screens
+  [{:name      :screen/trading.swap-approval-confirmation
+    :metrics   {:track?   true
+                :alias-id :trading.swap-approval-confirmation}
+    :options   {:sheet? true}
+    :component trading-swap-approval-confirmation/view}
+
+   {:name      :screen/trading.swap-confirmation
+    :metrics   {:track?   true
+                :alias-id :trading.swap-confirmation}
+    :options   {:sheet? true}
+    :component trading-swap-confirmation/view}])
+
 (def wallet-connect-screens
   [{:name      :screen/wallet.wallet-connect-session-proposal
     :metrics   {:track?   true
@@ -1123,6 +1140,7 @@
    settings-screens
    wallet-settings-screens
    wallet-screens
+   trading-screens
    wallet-send-screens
    wallet-bridge-screens
    wallet-swap-screens

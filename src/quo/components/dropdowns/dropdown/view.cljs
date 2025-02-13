@@ -7,7 +7,8 @@
     [quo.components.markdown.text :as text]
     [quo.foundations.customization-colors :as customization-colors]
     [quo.theme]
-    [react-native.core :as rn]))
+    [react-native.core :as rn]
+    [react-native.fast-image :as fast-image]))
 
 (defn view
   "Props:
@@ -16,6 +17,8 @@
     - state:          :default (default) | :active | :disabled
     - emoji?:         boolean
     - icon?:          boolean
+    - image?:         boolean
+    - image-source:   image source
     - no-icon-color?: boolean
     - background:     :blur | :photo (optional)
     - icon-name:      keyword
@@ -23,7 +26,7 @@
 
     Child: string - used as label or emoji (for emoji only)"
   [{:keys [type size state background customization-color on-press icon-name icon? emoji?
-           accessibility-label no-icon-color?]
+           accessibility-label no-icon-color? image? image-source]
     :or   {type      :grey
            size      :size-40
            state     :default
@@ -74,6 +77,10 @@
             :no-color            no-icon-color?
             :size                icon-size
             :container-style     style/left-icon}])
+        (when image?
+          [fast-image/fast-image
+           {:source (or (:source image-source) image-source)
+            :style  (style/left-image icon-size border-radius)}])
         [text/text
          {:size            text-size
           :weight          :medium

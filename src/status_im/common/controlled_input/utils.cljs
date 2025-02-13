@@ -12,6 +12,10 @@
    :upper-limit nil
    :lower-limit nil})
 
+(defn init-value
+  [value]
+  (assoc init-state :value value))
+
 (defn input-value
   [state]
   (:value state))

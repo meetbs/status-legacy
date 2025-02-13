@@ -31,7 +31,7 @@
 (defn view
   [{:keys [content-container-style search-text on-token-press preselected-token-symbol chain-ids]
     :or   {content-container-style {:padding-horizontal 8}}}]
-  (let [filtered-tokens  (rf/sub [:wallet/current-viewing-account-tokens-filtered
+  (let [filtered-tokens  (rf/sub [:wallet/account-tokens-filtered
                                   {:query     search-text
                                    :chain-ids chain-ids}])
         currency-symbol  (rf/sub [:profile/currency-symbol])

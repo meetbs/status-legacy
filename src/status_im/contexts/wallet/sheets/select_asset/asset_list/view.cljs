@@ -69,10 +69,11 @@
    title])
 
 (defn view
-  [{:keys [search-text on-token-press preselected-token-symbol network hide-token-fn
+  [{:keys [address search-text on-token-press preselected-token-symbol network hide-token-fn
            disable-token-fn]}]
-  (let [my-tokens       (rf/sub [:wallet/current-viewing-account-tokens-filtered
-                                 {:query         search-text
+  (let [my-tokens       (rf/sub [:wallet/account-tokens-filtered
+                                 {:address       address
+                                  :query         search-text
                                   :chain-ids     #{(:chain-id network)}
                                   :hide-token-fn hide-token-fn}])
         popular-tokens  (rf/sub [:wallet/tokens-filtered

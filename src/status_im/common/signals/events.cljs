@@ -37,13 +37,16 @@
       {:fx [[:dispatch [:wallet/signal-received event-js]]]}
 
       "wallet.suggested.routes"
-      {:fx [[:dispatch [:wallet/handle-suggested-routes (transforms/js->clj event-js)]]]}
+      {:fx [[:dispatch [:wallet.routes/handle-suggested-routes (transforms/js->clj event-js)]]
+            [:dispatch [:wallet/handle-suggested-routes (transforms/js->clj event-js)]]]}
 
       "wallet.router.sign-transactions"
-      {:fx [[:dispatch [:wallet/sign-transactions-signal-received (transforms/js->clj event-js)]]]}
+      {:fx [[:dispatch [:wallet.routes/on-transactions-built (transforms/js->clj event-js)]]
+            [:dispatch [:wallet/sign-transactions-signal-received (transforms/js->clj event-js)]]]}
 
       "wallet.router.transactions-sent"
-      {:fx [[:dispatch [:wallet/transactions-sent-signal-received (transforms/js->clj event-js)]]]}
+      {:fx [[:dispatch [:wallet.routes/on-transactions-sent (transforms/js->clj event-js)]]
+            [:dispatch [:wallet/transactions-sent-signal-received (transforms/js->clj event-js)]]]}
 
       "envelope.sent"
       (messages.transport/update-envelopes-status
