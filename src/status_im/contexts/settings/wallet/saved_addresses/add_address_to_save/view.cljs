@@ -15,7 +15,7 @@
 
 (defn- navigate-back
   []
-  (rf/dispatch [:app/finish-use-case :uc-add-saved-addresses])
+  (rf/dispatch [:app/finish-use-case :uc-add-saved-address])
   #_(rf/dispatch [:navigate-back]))
 
 (defn- validate-input

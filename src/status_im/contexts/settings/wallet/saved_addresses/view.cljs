@@ -106,7 +106,7 @@
   []
   (rf/dispatch [:wallet/check-remaining-capacity-for-saved-addresses
                 {:on-success (fn []
-                               (rf/dispatch [:app/start-use-case :uc-add-saved-addresses])
+                               (rf/dispatch [:app/start-use-case :uc-add-saved-address])
                                #_(rf/dispatch [:open-modal :screen/settings.add-address-to-save]))
                  :on-error   #(rf/dispatch [:toasts/upsert
                                             {:type  :negative

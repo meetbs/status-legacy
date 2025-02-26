@@ -1,18 +1,16 @@
 (ns status-im.app.events
   (:require
-    [status-im.infra.transform :as transform]
+    [status-im.app.use-case :as uc]
     [taoensso.timbre :as log]
-    [utils.re-frame :as rf]
-    [re-frame.db :as rfdb]
-    [re-frame.db :as db]))
+    [utils.re-frame :as rf]))
 
 
 (def navigation-effects-tree
   {:uc-view-saved-addresses
-   {:on-start               [[:dispatch [:open-modal :screen/settings.saved-addresses]]]
-    :uc-add-saved-addresses {:on-start  [[:dispatch [:open-modal :screen/settings.add-address-to-save]]]
-                             :on-finish [[:dispatch [:navigate-back]]]}
-    :on-finish              [[:dispatch [:navigate-back]]]}})
+   {:on-start             [[:dispatch [:open-modal :screen/settings.saved-addresses]]]
+    :uc-add-saved-address {:on-start  [[:dispatch [:open-modal :screen/settings.add-address-to-save]]]
+                           :on-finish [[:dispatch [:navigate-back]]]}
+    :on-finish            [[:dispatch [:navigate-back]]]}})
 
 
 (def db-path-use-case-stack [:app :use-cases-stack])
@@ -48,8 +46,8 @@
 
 
 (rf/reg-event-fx :app/start-use-case
- (fn [{:keys [db]} [use-case-name]]
-   (let [new-db (update-in db db-path-use-case-stack conj use-case-name)]
+ (fn [{:keys [db]} [use-case-id]]
+   (let [new-db (update-in db db-path-use-case-stack conj use-case-id)]
      #_(tap> {:in      :app/start-use-case
               :effects (start-use-case-navigation-effects new-db)})
      {:db new-db
@@ -83,14 +81,14 @@
   (rf/dispatch [:navigate-back])
 
   (start-use-case-navigation-effects {:app {:use-cases-stack
-                                            '(:uc-view-saved-addresses :uc-add-saved-addresses)}})
+                                            '(:uc-view-saved-addresses :uc-add-saved-address)}})
   (finish-use-case-navigation-effects {:app {:use-cases-stack
-                                             '(:uc-view-saved-addresses :uc-add-saved-addresses)}})
+                                             '(:uc-view-saved-addresses :uc-add-saved-address)}})
 
   (use-cases {:app {:use-cases-stack
-                    '(:uc-view-saved-addresses :uc-add-saved-addresses)}})
+                    '(:uc-view-saved-addresses :uc-add-saved-address)}})
 
-  (-> {:app {:use-cases-stack '(:uc-view-saved-addresses :uc-add-saved-addresses)}}
+  (-> {:app {:use-cases-stack '(:uc-view-saved-addresses :uc-add-saved-address)}}
       use-cases
       reverse
       vec
