@@ -12,8 +12,10 @@
   (rf/dispatch [:trading.swap/approve-confirmation]))
 
 (defn view
-  [{:keys [pay-input pay-input-focused? on-pay-input-focus]}]
+  [{:keys [pay-input on-pay-input-focus input-ref]}]
   (let [{:keys [value set-input-value]} pay-input
+        set-input-ref                   (rn/use-callback (fn [ref] (reset! input-ref ref)))
+        pay-input-focused?              (rf/sub [:trading.swap/focused?])
         customization-color             (rf/sub [:trading.swap/customization-color])
         processing-route?               (rf/sub [:trading.swap/processing-route?])
         error?                          (rf/sub [:trading.swap/error?])
@@ -34,6 +36,7 @@
                                          [pay-token-balance-formatted set-input-value])]
     [quo/swap-input
      {:type                 :pay
+      :get-ref              set-input-ref
       :error?               input-error?
       :token                pay-token-symbol
       :customization-color  customization-color

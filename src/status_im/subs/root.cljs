@@ -193,3 +193,6 @@
 
 ;;keycard
 (reg-root-key-sub :keycard :keycard)
+
+;;shell
+(reg-root-key-sub :shell/bottom-tabs-visible? :shell/bottom-tabs-visible?)

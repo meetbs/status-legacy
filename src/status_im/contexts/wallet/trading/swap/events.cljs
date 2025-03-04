@@ -29,6 +29,7 @@
    {:db (update-in db
                    swap-db-path
                    assoc
+                   :focused?             false
                    :account-address      account-address
                    :pay-token-symbol     pay-token-symbol
                    :pay-amount           pay-amount
@@ -52,9 +53,17 @@
 
 (rf/reg-event-fx :trading.swap/reset-swap
  (fn [{:keys [db]}]
-   {:db (update-in db swap-db-path dissoc :pay-amount :requested-route-uuid :approvals)}))
+   {:db (update-in db swap-db-path dissoc :pay-amount :requested-route-uuid :approvals :focused?)}))
 
 ;; == setters ==
+
+(rf/reg-event-fx :trading.swap/focus-input
+ (fn [{:keys [db]}]
+   {:db (update-in db swap-db-path assoc :focused? true)}))
+
+(rf/reg-event-fx :trading.swap/blur-input
+ (fn [{:keys [db]}]
+   {:db (update-in db swap-db-path assoc :focused? false)}))
 
 (rf/reg-event-fx :trading.swap/set-pay-amount
  (fn [{:keys [db]} [amount]]

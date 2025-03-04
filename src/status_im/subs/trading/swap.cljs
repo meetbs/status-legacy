@@ -16,6 +16,12 @@
  :-> :trading-swap)
 
 (rf/reg-sub
+ :trading.swap/focused?
+ :<- [:trading.swap/ui-data]
+ (fn [{:keys [focused?]}]
+   focused?))
+
+(rf/reg-sub
  :trading.swap/pay-token-symbol
  :<- [:trading.swap/ui-data]
  :-> :pay-token-symbol)

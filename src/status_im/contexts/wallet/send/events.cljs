@@ -684,13 +684,14 @@
          (merge
           (when clean-user-tx-settings?
             {:db (update-in db [:wallet :ui :send] dissoc :custom-tx-settings)})
-          {:fx [[:dispatch
-                 (cond
-                   (and failure? swap?) [:wallet/swap-proposal-error error]
-                   (and failure? send?) [:wallet/suggested-routes-error error-message]
-                   swap?                [:wallet/swap-proposal-success (fix-routes data)]
-                   send?                [:wallet/suggested-routes-success (fix-routes data)
-                                         enough-assets?])]]}))))))
+          (when (or swap? send?)
+            {:fx [[:dispatch
+                   (cond
+                     (and failure? swap?) [:wallet/swap-proposal-error error]
+                     (and failure? send?) [:wallet/suggested-routes-error error-message]
+                     swap?                [:wallet/swap-proposal-success (fix-routes data)]
+                     send?                [:wallet/suggested-routes-success (fix-routes data)
+                                           enough-assets?])]]})))))))
 
 (rf/reg-event-fx
  :wallet/transaction-success

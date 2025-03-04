@@ -52,14 +52,17 @@
                                                     [:trading.swap/set-chain-id chain-id]))}])}]))
 
 (defn view
-  [{:keys [input-focused?]}]
+  []
   (let [{:keys [color emoji address]} (rf/sub [:trading.swap/account])
+        input-focused?                (rf/sub [:trading.swap/focused?])
         network                       (rf/sub [:trading.swap/network])
         pay-token-symbol              (rf/sub [:trading.swap/pay-token-symbol])]
     [quo/page-nav
      (cond-> {}
        input-focused?       (assoc :icon-name :i/close
-                                   :on-press  #(rf/dispatch [:hide-bottom-sheet]))
+                                   :on-press  (fn []
+                                                #_(rf/dispatch [:hide-bottom-sheet])
+                                                (rf/dispatch [:trading.swap/blur-input])))
        (not input-focused?) (assoc :left-component profile-button)
        :always              (assoc :type                :dropdown
                                    :left-component      profile-button

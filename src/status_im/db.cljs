@@ -9,6 +9,7 @@
 (def app-db
   {:activity-center                    {:filter {:status (:filter-status activity-center/defaults)
                                                  :type   (:filter-type activity-center/defaults)}}
+   :shell/bottom-tabs-visible?         true
    :contacts/contacts                  {}
    :pairing/installations              {}
    :group/selected-contacts            #{}

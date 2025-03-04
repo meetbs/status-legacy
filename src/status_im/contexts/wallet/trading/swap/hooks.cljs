@@ -74,7 +74,7 @@
 
     (rn/use-effect (fn []
                      (when-not valid-input?
-                       (debounce/debounce-and-dispatch [:wallet.routes/stop-get-routes]
+                       (debounce/debounce-and-dispatch [:trading.swap/stop-get-routes]
                                                        swap-constants/get-suggested-routes-debounce-ms)))
                    [valid-input?])
 

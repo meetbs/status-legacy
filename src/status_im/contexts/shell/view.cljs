@@ -17,11 +17,12 @@
 
 (defn shell-stack
   []
-  (let [shared-values (shared-values/calculate-and-set-shared-values)]
+  (let [shared-values (shared-values/calculate-and-set-shared-values)
+        show-tabs?    (rf/sub [:shell/bottom-tabs-visible?])]
     (rn/use-mount
      (fn []
        (rn/hw-back-add-listener navigate-back-handler)
        #(rn/hw-back-remove-listener navigate-back-handler)))
     [rn/view {:style {:background-color colors/neutral-100 :flex 1}}
      [home-stack/view shared-values]
-     [bottom-tabs/view shared-values]]))
+     (when show-tabs? [bottom-tabs/view shared-values])]))
