@@ -33,6 +33,8 @@ let
   # Pass secretsFile for POKT_TOKEN to jsbundle build
   builtJsBundle = lib.optionals notDebug jsbundle { inherit secretsFile; };
 
+  nwakuAndroid = (builtins.getFlake "github:waku-org/nwaku").packages.${builtins.currentSystem}.default;
+
   # Map ANDROID_ABI_INCLUDE to status-go targets
   androidAbiIncludeSplit = lib.splitString ";" androidAbiInclude;
 
@@ -131,6 +133,17 @@ in stdenv.mkDerivation rec {
     # Copy android/ directory
     mkdir -p ./android/build
     chmod -R +w ./android
+
+    # Copy nwaku library in target format
+    TEMP_DIR=$(mktemp -d)
+    mkdir $TEMP_DIR/jni
+    cp -R ${nwakuAndroid}build/android/${androidAbiInclude}/ $TEMP_DIR/jni/.
+    echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.mylibrary" />' > $TEMP_DIR/AndroidManifest.xml
+    pushd $TEMP_DIR
+    zip -r libwaku.aar *
+    popd $TEMP_DIR
+    cp $TEMP_DIR/libwaku.aar ./android/app/libs/.
+    rm -rf $TEMP_DIR
 
     # Copy node_modules/ directory. The -L is CRUCIAL!
     # Otherwise Metro failes to find modules due to symlinks.
