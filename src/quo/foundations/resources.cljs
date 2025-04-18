@@ -45,6 +45,7 @@
    :optimism (js/require "../resources/images/networks/Optimism.png")
    :paraswap (js/require "../resources/images/networks/Paraswap.png")
    :base     (js/require "../resources/images/networks/Base.png")
+   :linea    (js/require "../resources/images/networks/Linea.png")
    :polygon  (js/require "../resources/images/networks/Polygon.png")
    :scroll   (js/require "../resources/images/networks/Scroll.png")
    :status   (js/require "../resources/images/networks/Status.png")

@@ -24,16 +24,19 @@
 
 (def ^:const status-sepolia-chain-id 1660990954)
 
+(def ^:const linea-chain-id 59144)
+(def ^:const linea-sepolia-chain-id 59141)
+
 ;; NOTE: Add a chain to `new-networks` to:
 ;;         1. highlight it as "new" in the UI
 ;;         2. add a "new feature" dot to places where we show networks
 
 (def ^:const new-networks
   #{status-sepolia-chain-id
-    base-chain-id
-    base-sepolia-chain-id})
+    linea-chain-id
+    linea-sepolia-chain-id})
 
-(def ^:const chain-id-for-new-network-banner base-chain-id)
+(def ^:const chain-id-for-new-network-banner linea-chain-id)
 
 ;; NOTE: add client-side chain details below for `mainnet` and `testnet`
 ;; respectively.
@@ -61,7 +64,13 @@
    {:network-name        :base
     :source              (resources/get-network :base)
     :abbreviated-name    "Base"
-    :block-explorer-name "Basescan"}})
+    :block-explorer-name "Basescan"}
+
+   linea-chain-id
+   {:network-name        :linea
+    :source              (resources/get-network :linea)
+    :abbreviated-name    "Linea"
+    :block-explorer-name "Lineascan"}})
 
 (def ^:const testnets
   {sepolia-chain-id
@@ -80,7 +89,10 @@
    {:network-name        :status
     :source              (resources/get-network :status)
     :abbreviated-name    "Stat."
-    :block-explorer-name "Status Explorer"}})
+    :block-explorer-name "Status Explorer"}
+
+   linea-sepolia-chain-id
+   (get mainnets linea-chain-id)})
 
 (def ^:const networks
   (merge mainnets testnets))
