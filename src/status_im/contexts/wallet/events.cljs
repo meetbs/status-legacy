@@ -5,7 +5,6 @@
     [clojure.set]
     [clojure.string :as string]
     [react-native.platform :as platform]
-    [status-im.constants :as constants]
     [status-im.contexts.network.data-store :as network.data-store]
     [status-im.contexts.profile.db :as profile.db]
     [status-im.contexts.settings.wallet.effects]
@@ -21,6 +20,7 @@
     status-im.contexts.wallet.networks.events
     [status-im.contexts.wallet.send.utils :as send-utils]
     [status-im.contexts.wallet.sheets.network-selection.view :as network-selection]
+    [status-im.contexts.wallet.tokens.db :as tokens.db]
     [status-im.contexts.wallet.tokens.events]
     [status-im.feature-flags :as ff]
     [taoensso.timbre :as log]
@@ -251,7 +251,6 @@
  :wallet/store-wallet-token
  (fn [{:keys [db]} [addresses raw-tokens-data]]
    (let [supported-chains-by-token-symbol (get-in db [:wallet :tokens :supported-chains-by-symbol])
-         profile-currency                 (get-in db [:profile/profile :currency])
          tokens                           (data-store/rpc->tokens raw-tokens-data
                                                                   supported-chains-by-token-symbol)
          add-tokens                       (fn [stored-accounts tokens-per-account]
@@ -275,16 +274,10 @@
                          db
                          addresses))))
       :fx [[:dispatch [:wallet/get-last-wallet-token-update-if-needed]]
-           [:effects.wallet.tokens/fetch-market-values
-            {:symbols    symbols
-             :currency   profile-currency
-             :on-success [:wallet.tokens/store-market-values]
-             :on-error   [:wallet.tokens/fetch-market-values-failed]}]
-           [:effects.wallet.tokens/fetch-prices
-            {:symbols    symbols
-             :currencies [constants/profile-default-currency profile-currency]
-             :on-success [:wallet.tokens/store-prices]
-             :on-error   [:wallet.tokens/fetch-prices-failed]}]]})))
+           ;; NOTE: fetching the market values and prices for tokens with balance separately, so the
+           ;; user can see their balances quicker. Fetching this for all the tokens can be slower.
+           [:dispatch [:wallet.tokens/fetch-market-values symbols]]
+           [:dispatch [:wallet.tokens/fetch-prices symbols]]]})))
 
 (rf/reg-event-fx
  :wallet/get-last-wallet-token-update-if-needed
@@ -531,16 +524,9 @@
 
 (rf/reg-event-fx :wallet/reload
  (fn [{:keys [db]}]
-   (let [supported-chains-by-symbol (get-in db [:wallet :tokens :supported-chains-by-symbol])
-         symbols                    (mapv name (keys supported-chains-by-symbol))
-         profile-currency           (get-in db [:profile/profile :currency])]
+   (let [symbols (tokens.db/get-token-symbols db)]
      {:fx [[:dispatch [:wallet/get-wallet-token-for-all-accounts]]
-           [:effects.wallet.tokens/fetch-prices
-            {:symbols    symbols
-             :currencies [constants/profile-default-currency profile-currency]
-             :on-success [:wallet.tokens/store-prices]
-             :on-error   [:wallet.tokens/fetch-prices-failed]}]]
-      :db (assoc-in db [:wallet :ui :loading :prices] true)})))
+           [:dispatch [:wallet.tokens/fetch-prices symbols]]]})))
 
 (rf/reg-event-fx :wallet/start-wallet
  (fn [_]

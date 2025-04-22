@@ -335,7 +335,7 @@
  :<- [:wallet/swap-updated-token-prices-usd]
  :<- [:wallet/prices-per-token]
  (fn [[asset-to-pay currency updated-token-prices prices-per-token]]
-   (if (= currency constants/profile-default-currency)
+   (if (= currency constants/usd-currency)
      (swap-utils/updated-token-price asset-to-pay updated-token-prices)
      (utils/token-price-by-symbol prices-per-token (:symbol asset-to-pay) currency))))
 
@@ -345,7 +345,7 @@
  :<- [:wallet/swap-updated-token-prices-usd]
  :<- [:wallet/prices-per-token]
  (fn [[asset-to-receive currency updated-token-prices prices-per-token]]
-   (if (= currency constants/profile-default-currency)
+   (if (= currency constants/usd-currency)
      (swap-utils/updated-token-price asset-to-receive updated-token-prices)
      (utils/token-price-by-symbol prices-per-token (:symbol asset-to-receive) currency))))
 

@@ -4,6 +4,7 @@
             [status-im.constants :as constants]
             [status-im.contexts.profile.db :as profile.db]
             status-im.contexts.profile.settings.effects
+            [status-im.contexts.wallet.tokens.db :as tokens.db]
             [taoensso.timbre :as log]
             [utils.i18n :as i18n]
             [utils.re-frame :as rf]))
@@ -140,28 +141,12 @@
             :on-success #(log/debug "mnemonic was marked as shown")
             :on-error   #(log/error "mnemonic was not marked as shown" %)}]]]}))
 
-(defn token-symbols-from-accounts
-  [accounts]
-  (reduce-kv (fn [acc _ account]
-               (into acc (map :symbol (:tokens account))))
-             #{}
-             accounts))
-
 (rf/reg-event-fx :profile.settings/update-currency
  (fn [{:keys [db]} [currency]]
-   (let [accounts (get-in db [:wallet :accounts])
-         symbols  (token-symbols-from-accounts accounts)]
+   (let [symbols (tokens.db/get-token-symbols db)]
      {:fx [[:dispatch [:profile.settings/profile-update :currency currency]]
-           [:effects.wallet.tokens/fetch-market-values
-            {:symbols    symbols
-             :currency   currency
-             :on-success [:wallet.tokens/store-market-values]
-             :on-error   [:wallet.tokens/fetch-market-values-failed]}]
-           [:effects.wallet.tokens/fetch-prices
-            {:symbols    symbols
-             :currencies [constants/profile-default-currency currency]
-             :on-success [:wallet.tokens/store-prices]
-             :on-error   [:wallet.tokens/fetch-prices-failed]}]]})))
+           [:dispatch [:wallet.tokens/fetch-market-values symbols]]
+           [:dispatch [:wallet.tokens/fetch-prices symbols]]]})))
 
 ;; Logout process
 (rf/reg-event-fx

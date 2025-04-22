@@ -103,7 +103,8 @@
 (def ^:const profile-default-color :blue)
 (def ^:const profile-name-max-length 20)
 (def ^:const profile-bio-max-length 240)
-(def ^:const profile-default-currency :usd)
+(def ^:const usd-currency :usd)
+(def ^:const profile-default-currency usd-currency)
 
 (def ^:const profile-pictures-show-to-contacts-only 1)
 (def ^:const profile-pictures-show-to-everyone 2)

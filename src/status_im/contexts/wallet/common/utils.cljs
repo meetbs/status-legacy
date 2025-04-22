@@ -83,7 +83,7 @@
 
 (defn token-usd-price
   [token prices-per-token]
-  (token-price-by-symbol prices-per-token (:symbol token) :usd))
+  (token-price-by-symbol prices-per-token (:symbol token) constants/usd-currency))
 
 (defn one-cent-value
   [token-price-in-usd]

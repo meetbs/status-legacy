@@ -8,6 +8,7 @@
     [re-frame.core :as re-frame]
     [status-im.common.pixel-ratio :as pixel-ratio]
     [status-im.constants :as constants]
+    [status-im.contexts.profile.core :as profile]
     [status-im.contexts.profile.data-store :as profile.data-store]
     [status-im.contexts.profile.utils :as profile.utils]
     [utils.security.core :as security]))
@@ -15,8 +16,7 @@
 (re-frame/reg-sub
  :profile/customization-color
  :<- [:profile/profile]
- (fn [{:keys [customization-color]}]
-   (or customization-color constants/profile-default-color)))
+ profile/get-customization-color)
 
 ;; A profile can only be created without accepting terms in Status v1. In Status
 ;; v2, the terms may be unaccepted because we intentionally created a migration
@@ -30,8 +30,7 @@
 (re-frame/reg-sub
  :profile/currency
  :<- [:profile/profile]
- (fn [{:keys [currency]}]
-   (or currency constants/profile-default-currency)))
+ profile/get-currency)
 
 (re-frame/reg-sub
  :profile/syncing-on-mobile-network?
