@@ -1,5 +1,6 @@
 (ns schema.common
-  (:require [schema.registry :as registry]))
+  (:require [schema.registry :as registry]
+            [utils.money :as money]))
 
 (def ^:private ?theme
   [:enum :light :dark])
@@ -42,6 +43,10 @@
 (def ^:private ?hex
   [:and {:gen/return default-generator-return} [:re #"^0x[0-9a-fA-F]+$"] :string])
 
+(def ^:private ?big-number
+  [:fn {:error/message "schema.common/big-number should be of type BigNumber"}
+   money/bignumber?])
+
 (defn register-schemas
   []
   (registry/register ::theme ?theme)
@@ -51,4 +56,5 @@
   (registry/register ::rpc-call ?rpc-call)
   (registry/register ::exception ?exception)
   (registry/register ::hiccup ?hiccup)
-  (registry/register ::hex ?hex))
+  (registry/register ::hex ?hex)
+  (registry/register ::big-number ?big-number))

@@ -2,6 +2,7 @@
   (:require [clojure.string :as string]
             [re-frame.core :as rf]
             [status-im.constants :as constants]
+            [status-im.contexts.wallet.account.core :as account]
             [status-im.contexts.wallet.common.utils :as utils]
             [status-im.contexts.wallet.send.utils :as send-utils]
             [status-im.contexts.wallet.swap.utils :as swap-utils]
@@ -248,6 +249,21 @@
  :wallet/swap-proposal-approval-amount-required
  :<- [:wallet/swap-proposal]
  :-> :approval-amount-required)
+
+(rf/reg-sub
+ :wallet/swap-enough-native-balance?
+ :<- [:wallet/swap-proposal]
+ :<- [:wallet/current-viewing-account]
+ (fn [[swap-proposal account]]
+   (when swap-proposal
+     (let [{:keys [from required-native-balance]}    swap-proposal
+           {:keys [native-currency-symbol chain-id]} from
+           native-token                              (account/get-token account native-currency-symbol)
+           native-token-balance                      (utils/token-balance-for-network native-token
+                                                                                      chain-id)]
+       (money/greater-than-or-equals
+        native-token-balance
+        required-native-balance)))))
 
 (rf/reg-sub
  :wallet/wallet-swap-proposal-fee-fiat

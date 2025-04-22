@@ -3,7 +3,8 @@
             [status-im.constants :as constants]
             [status-im.contexts.wallet.common.transaction-settings.core :as transaction-settings]
             [status-im.contexts.wallet.router.schema :as router.schema]
-            [utils.money :as money]))
+            [utils.money :as money]
+            [utils.number :as number]))
 
 (defn- to-gwei
   [amount]
@@ -120,3 +121,16 @@
     [:tx-max-fees-per-gas :string]
     [:suggested-min-priority-fee :string]
     [:suggested-max-priority-fee :string]]])
+
+(defn required-native-balance-amount
+  [route]
+  (let [{:keys [from-chain required-native-balance]} route
+        native-token-decimals                        (:native-currency-decimals from-chain)]
+    (-> required-native-balance
+        (number/convert-to-whole-number native-token-decimals)
+        money/bignumber)))
+
+(schema/=> required-native-balance-amount
+  [:=>
+   [:cat router.schema/?route]
+   :schema.common/big-number])

@@ -232,6 +232,7 @@
      :approval-amount-required  (:approval-amount-required new-path)
      :gas-amount                (:tx-gas-amount new-path)
      :router-input-params-uuid  (:router-input-params-uuid new-path)
+     :required-native-balance   (router/required-native-balance-amount new-path)
      :gas-fees                  (router/transaction-gas-fees new-path)
      :estimated-time            (router/transaction-estimated-time new-path)
      :approval-estimated-time   (router/approval-estimated-time new-path)

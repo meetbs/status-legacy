@@ -300,10 +300,17 @@
   (let [error-response         (rf/sub [:wallet/swap-error-response])
         error-response-code    (rf/sub [:wallet/swap-error-response-code])
         error-response-details (rf/sub [:wallet/swap-error-response-details])
-        error-text             (if pay-input-error?
-                                 (i18n/label :t/insufficient-funds-for-swaps)
-                                 (swap-utils/error-message-from-code error-response-code
-                                                                     error-response-details))
+        enough-native-balance? (rf/sub [:wallet/swap-enough-native-balance?])
+        error-text             (cond
+                                 pay-input-error? (i18n/label :t/insufficient-funds-for-swaps)
+                                 (not enough-native-balance?)
+                                 (swap-utils/error-message-from-code
+                                  constants/router-error-code-not-enough-native-balance)
+                                 :else (swap-utils/error-message-from-code error-response-code
+                                                                           error-response-details))
+        native-balance-error?  (or (not enough-native-balance?)
+                                   (= error-response-code
+                                      constants/router-error-code-not-enough-native-balance))
         props                  (cond-> {:container-style      style/alert-banner
                                         :text-number-of-lines 0
                                         :text                 error-text}
@@ -315,8 +322,7 @@
                                                             (rf/dispatch [:show-bottom-sheet
                                                                           {:content buy-token/view}]))
                                          :button-text     (i18n/label :t/add-assets)})
-                                 (= error-response-code
-                                    constants/router-error-code-not-enough-native-balance)
+                                 native-balance-error?
                                  (merge {:action?         true
                                          :on-button-press (fn []
                                                             (rf/dispatch [:centralized-metrics/track
