@@ -73,11 +73,13 @@
   (.initKeystore ^js (encryption) key-uid callback))
 
 (defn initialize-application
-  [request callback]
-  (log/debug "[native-module] initialize-application")
-  (.initializeApplication ^js (account-manager)
-                          (types/clj->json request)
-                          #(callback (types/json->clj %))))
+  ([request]
+   (native-utils/promisify-native-module-call initialize-application request))
+  ([request callback]
+   (log/debug "[native-module] initialize-application")
+   (.initializeApplication ^js (account-manager)
+                           (types/clj->json request)
+                           #(callback (types/json->clj %)))))
 
 (defn accept-terms
   ([]

@@ -5,11 +5,17 @@
 
 (defn roots-internal
   [status-bar-theme]
-  {:screen/onboarding.intro
+  {;; :screen/onboarding.intro
+   ;; {:root
+   ;;  {:stack {:id       :screen/onboarding.intro
+   ;;           :children [{:component {:name    :screen/onboarding.intro
+   ;;                                   :id      :screen/onboarding.intro
+   ;;                                   :options (options/dark-root-options)}}]}}}
+   :screen/onboarding.chat
    {:root
-    {:stack {:id       :screen/onboarding.intro
-             :children [{:component {:name    :screen/onboarding.intro
-                                     :id      :screen/onboarding.intro
+    {:stack {:id       :screen/onboarding.chat
+             :children [{:component {:name    :screen/onboarding.chat
+                                     :id      :screen/onboarding.chat
                                      :options (options/dark-root-options)}}]}}}
    :screen/shell-stack
    {:root

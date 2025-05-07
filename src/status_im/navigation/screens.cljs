@@ -2,6 +2,7 @@
   (:require
     [legacy.status-im.ui.screens.screens :as old-screens]
     [quo.foundations.colors :as colors]
+    [status-chat.onboarding.view :as new-onboarding]
     [status-im.common.emoji-picker.view :as emoji-picker]
     [status-im.common.enter-seed-phrase.view :as enter-seed-phrase]
     [status-im.common.lightbox.view :as lightbox]
@@ -1154,10 +1155,117 @@
                 :modalPresentationStyle :fullScreen}
     :component keycard.unblock/success-view}])
 
+(def others
+  [{:name      :screen/activity-center
+    :metrics   {:track? true}
+    :options   options/transparent-screen-options
+    :component activity-center/view}
+
+   {:name      :screen/share-shell
+    :metrics   {:track? true}
+    :options   options/transparent-screen-options
+    :component share/view}
+
+   {:name      :screen/shell-stack
+    :metrics   {:track? true}
+    :component shell/shell-stack}
+
+   {:name      :screen/shell-qr-reader
+    :metrics   {:track? true}
+    :options   options/dark-screen
+    :component shell-qr-reader/view}
+
+   {:name      :screen/lightbox
+    :metrics   {:track? true}
+    :options   options/lightbox
+    :component lightbox/lightbox}
+
+   {:name      :screen/photo-selector
+    :metrics   {:track? true}
+    :options   {:sheet? true}
+    :component photo-selector/photo-selector}
+
+   {:name      :screen/camera-screen
+    :metrics   {:track? true}
+    :options   {:navigationBar {:backgroundColor colors/black}
+                :theme         :dark}
+    :component camera-screen/camera-screen}
+
+   {:name      :screen/emoji-picker
+    :metrics   {:track? true}
+    :options   {:sheet? true}
+    :component emoji-picker/view}
+
+   {:name      :screen/pdf-viewer
+    :metrics   {:track? true}
+    :options   {:insets                 {:top? true}
+                :modalPresentationStyle :overCurrentContext}
+    :component pdf-viewer/view}
+
+   {:name      :screen/backup-recovery-phrase
+    :metrics   {:track? true}
+    :options   {:insets {:top? true :bottom? true}}
+    :component backup-recovery-phrase/view}
+
+   {:name      :screen/backup-recovery-phrase-on-shell
+    :metrics   {:track? true}
+    :options   options/transparent-modal-screen-options
+    :component backup-recovery-phrase/view}
+
+   {:name      :screen/backup-recovery-phrase-dark
+    :metrics   {:track? true}
+    :options   {:theme  :dark
+                :insets {:top? true :bottom? true}}
+    :component backup-recovery-phrase/view}
+
+   {:name      :screen/confirm-backup-dark
+    :metrics   {:track? true}
+    :options   {:insets {:top? true :bottom? true}
+                :theme  :dark}
+    :component wallet-confirm-backup/view}
+
+   {:name      :screen/confirm-backup-on-shell
+    :metrics   {:track? true}
+    :options   options/transparent-modal-screen-options
+    :component wallet-confirm-backup/view}
+
+   {:name      :screen/use-recovery-phrase
+    :metrics   {:track? true}
+    :component enter-seed-phrase/view}
+
+   {:name      :screen/use-recovery-phrase-dark
+    :metrics   {:track? true}
+    :options   {:theme                  :dark
+                :modalPresentationStyle :fullScreen}
+    :component enter-seed-phrase/view}
+
+   {:name      :screen/profile.profiles
+    :metrics   {:track?   true
+                :alias-id :app.profiles}
+    :options   {:theme  :dark
+                :layout options/onboarding-layout}
+    :on-focus  [:onboarding/overlay-dismiss]
+    :component profiles/view}
+
+   {:name      :screen/profile.edit-profile-modal
+    :metrics   {:track? true}
+    :options   options/transparent-screen-options
+    :component edit-profile-modal/view}])
+
+(def new-screens
+  [{:name      :screen/onboarding.chat
+    :metrics   {:track?   false
+                :alias-id :app.onboarding}
+    :options   {:theme  :dark
+                :layout options/onboarding-layout}
+    :component new-onboarding/view}])
+
 (defn screens
   []
   (concat
    (old-screens/screens)
+   new-screens
+
    chat-screens
    community-screens
    contact-screens
@@ -1169,104 +1277,10 @@
    wallet-bridge-screens
    wallet-swap-screens
    wallet-connect-screens
+
    onboarding-screens
    keycard-screens
-
-   [{:name      :screen/activity-center
-     :metrics   {:track? true}
-     :options   options/transparent-screen-options
-     :component activity-center/view}
-
-    {:name      :screen/share-shell
-     :metrics   {:track? true}
-     :options   options/transparent-screen-options
-     :component share/view}
-
-    {:name      :screen/shell-stack
-     :metrics   {:track? true}
-     :component shell/shell-stack}
-
-    {:name      :screen/shell-qr-reader
-     :metrics   {:track? true}
-     :options   options/dark-screen
-     :component shell-qr-reader/view}
-
-    {:name      :screen/lightbox
-     :metrics   {:track? true}
-     :options   options/lightbox
-     :component lightbox/lightbox}
-
-    {:name      :screen/photo-selector
-     :metrics   {:track? true}
-     :options   {:sheet? true}
-     :component photo-selector/photo-selector}
-
-    {:name      :screen/camera-screen
-     :metrics   {:track? true}
-     :options   {:navigationBar {:backgroundColor colors/black}
-                 :theme         :dark}
-     :component camera-screen/camera-screen}
-
-    {:name      :screen/emoji-picker
-     :metrics   {:track? true}
-     :options   {:sheet? true}
-     :component emoji-picker/view}
-
-    {:name      :screen/pdf-viewer
-     :metrics   {:track? true}
-     :options   {:insets                 {:top? true}
-                 :modalPresentationStyle :overCurrentContext}
-     :component pdf-viewer/view}
-
-    {:name      :screen/backup-recovery-phrase
-     :metrics   {:track? true}
-     :options   {:insets {:top? true :bottom? true}}
-     :component backup-recovery-phrase/view}
-
-    {:name      :screen/backup-recovery-phrase-on-shell
-     :metrics   {:track? true}
-     :options   options/transparent-modal-screen-options
-     :component backup-recovery-phrase/view}
-
-    {:name      :screen/backup-recovery-phrase-dark
-     :metrics   {:track? true}
-     :options   {:theme  :dark
-                 :insets {:top? true :bottom? true}}
-     :component backup-recovery-phrase/view}
-
-    {:name      :screen/confirm-backup-dark
-     :metrics   {:track? true}
-     :options   {:insets {:top? true :bottom? true}
-                 :theme  :dark}
-     :component wallet-confirm-backup/view}
-
-    {:name      :screen/confirm-backup-on-shell
-     :metrics   {:track? true}
-     :options   options/transparent-modal-screen-options
-     :component wallet-confirm-backup/view}
-
-    {:name      :screen/use-recovery-phrase
-     :metrics   {:track? true}
-     :component enter-seed-phrase/view}
-
-    {:name      :screen/use-recovery-phrase-dark
-     :metrics   {:track? true}
-     :options   {:theme                  :dark
-                 :modalPresentationStyle :fullScreen}
-     :component enter-seed-phrase/view}
-
-    {:name      :screen/profile.profiles
-     :metrics   {:track?   true
-                 :alias-id :app.profiles}
-     :options   {:theme  :dark
-                 :layout options/onboarding-layout}
-     :on-focus  [:onboarding/overlay-dismiss]
-     :component profiles/view}
-
-    {:name      :screen/profile.edit-profile-modal
-     :metrics   {:track? true}
-     :options   options/transparent-screen-options
-     :component edit-profile-modal/view}]
+   others
 
    (when js/goog.DEBUG
      [{:name      :screen/dev-component-preview
@@ -1274,21 +1288,14 @@
        :component component-preview/view}])
 
    (when config/quo-preview-enabled?
-     quo.preview/screens)
-
-   (when config/quo-preview-enabled?
-     quo.preview/main-screens)
-
-   (when config/quo-preview-enabled?
-     status-im-preview/screens)
-
-   (when config/quo-preview-enabled?
-     status-im-preview/main-screens)
-
-   (when config/quo-preview-enabled?
-     [{:name      :screen/feature-flags
-       :options   {:insets {:top? true}}
-       :component feature-flags/view}])))
+     (concat
+      quo.preview/screens
+      quo.preview/main-screens
+      status-im-preview/screens
+      status-im-preview/main-screens
+      [{:name      :screen/feature-flags
+        :options   {:insets {:top? true}}
+        :component feature-flags/view}]))))
 
 (def screens-by-name
   (utils.collection/index-by :name (screens)))
