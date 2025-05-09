@@ -1,70 +1,44 @@
 (ns status-im.contexts.browser.view
-  (:require [oops.core :as oops]
-            [react-native.core :as rn]
+  (:require [react-native.core :as rn]
+            [react-native.freeze :as freeze]
             [react-native.gesture :as gesture]
             [react-native.reanimated :as reanimated]
+            [status-im.contexts.browser.constants :as browser.constants]
+            [status-im.contexts.browser.footer :as footer]
+            [status-im.contexts.browser.hooks :as hooks]
             [status-im.contexts.browser.tab.view :as tab]
-            [utils.re-frame :as rf]
-            [utils.worklets.browser :as worklets.browser]))
-
-(def drag-threshold 100)
-
-(defn make-drag-gesture
-  [tab-count tab-animated-value]
-  (->
-    (gesture/gesture-pan)
-    (gesture/enabled true)
-    (gesture/on-end (fn [event]
-                      (let [x-translation (oops/oget event "translationX")
-                            current-tab   (reanimated/get-shared-value tab-animated-value)
-                            to-previous?  (and (>= x-translation drag-threshold)
-                                               (not (zero? current-tab)))
-                            to-next?      (and (<= x-translation (- drag-threshold))
-                                               (not= (inc current-tab) tab-count))]
-                        (when to-previous?
-                          (reanimated/set-shared-value tab-animated-value (dec current-tab)))
-                        (when to-next?
-                          (reanimated/set-shared-value tab-animated-value (inc current-tab))))))))
-
-(def screen-width (-> (rn/get-window) :width))
-(def screen-height (-> (rn/get-window) :height))
+            [utils.re-frame :as rf]))
 
 (defn render-tab
   [tab-id]
-  (let [url (rf/sub [:browser/tab-url tab-id])]
+  (let [url            (rf/sub [:browser/tab-url tab-id])
+        focused-tab-id (-> (rf/sub [:browser/focused-tab]) :id)
+        ;;freeze-tab?    (browser/freeze-tab? tab-id focused-tab-id)
+        freeze-tab?    (not= tab-id focused-tab-id)]
+    (hooks/use-deactivate-tab tab-id)
     [rn/view
-     {:style {:width  screen-width
-              :height screen-height}}
-     [tab/view
-      {:tab-id tab-id
-       :url    url}]]))
-
-(defn browser-bar
-  []
-  [reanimated/view
-   {:style {:width  screen-width
-            :height 80}}])
+     {:style {:width  browser.constants/browser-width
+              :height browser.constants/browser-height}}
+     [freeze/view {:freeze freeze-tab?}
+      [tab/view
+       {:tab-id tab-id
+        :url    url}]]]))
 
 (defn view
   []
-  (let [tab-ids            (rf/sub [:browser/tab-ids])
-        x-value            (reanimated/use-shared-value 0)
-        animated-ref       (reanimated/use-animated-ref)
-        tab-animated-value (worklets.browser/use-scroll-tab {:animated-ref   animated-ref
-                                                             :initial-tab-id (first tab-ids)
-                                                             :tab-width      screen-width})
-        drag-gesture       (make-drag-gesture (count tab-ids) tab-animated-value)]
+  (let [tab-ids    (rf/sub [:browser/tab-ids])
+        scroll-ref (reanimated/use-animated-ref)
+        gesture    (hooks/use-swipe-gesture scroll-ref)]
     [:<>
      [reanimated/scroll-view
-      {:horizontal     true
-       :ref            animated-ref
-       :scroll-enabled false
-       :animated-props {:scroll-view-offset x-value}}
+      {:horizontal                        true
+       :ref                               scroll-ref
+       :shows-horizontal-scroll-indicator false
+       :shows-vertical-scroll-indicator   false
+       :scroll-enabled                    false}
       (map-indexed (fn [idx tab-id]
                      ^{:key (str idx "-" tab-id)}
                      [render-tab tab-id])
                    tab-ids)]
-     [gesture/gesture-detector {:gesture drag-gesture}
-      [browser-bar]]]))
-
-;; TODO: add freeze
+     [gesture/gesture-detector {:gesture gesture}
+      [footer/view]]]))

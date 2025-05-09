@@ -1,7 +1,7 @@
 (ns status-im.subs.root
   (:require
     [re-frame.core :as re-frame]
-    status-im.contexts.browser.tab.subs
+    status-im.contexts.browser.subs
     status-im.subs.activity-center
     status-im.subs.alert-banner
     status-im.subs.biometrics

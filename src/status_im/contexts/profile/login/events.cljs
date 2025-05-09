@@ -131,6 +131,7 @@
  (fn [{:keys [db]}]
    (let [{:keys [preview-privacy?]} (:profile/profile db)]
      {:fx [[:browser/initialize-browser]
+           [:dispatch [:browser/init]]
            [:logging/initialize-web3-client-version]
            [:group-chats/get-group-chat-invitations]
            [:profile.settings/blank-preview-flag-changed preview-privacy?]
