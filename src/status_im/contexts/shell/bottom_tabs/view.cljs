@@ -52,5 +52,4 @@
         [bottom-tab :i/messages :screen/chats-stack shared-values]]
        [gesture/gesture-detector {:gesture communities-double-tab-gesture}
         [bottom-tab :i/communities :screen/communities-stack shared-values]]
-       (when config/show-not-implemented-features?
-         [bottom-tab :i/browser :screen/browser-stack shared-values])]]]))
+       [bottom-tab :i/browser :screen/browser-stack shared-values]]]]))

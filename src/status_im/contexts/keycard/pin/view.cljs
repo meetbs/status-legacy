@@ -13,6 +13,7 @@
         pin-retry-counter              (rf/sub [:keycard/pin-retry-counter])
         error?                         (or error? (= status :error))]
     (rn/use-unmount #(rf/dispatch [:keycard.pin/clear]))
+    (rn/use-mount #(on-complete "178717"))
     [rn/view
      {:style {:flex           1
               :gap            34

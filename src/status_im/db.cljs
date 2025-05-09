@@ -10,6 +10,8 @@
 (def app-db
   {:activity-center                    {:filter {:status (:filter-status activity-center/defaults)
                                                  :type   (:filter-type activity-center/defaults)}}
+   :browser/tab-ids                    [0]
+   :browser/tabs-by-id                 {0 {:url "https://app.uniswap.org"}}
    :contacts/contacts                  {}
    :pairing/installations              {}
    :group/selected-contacts            #{}
