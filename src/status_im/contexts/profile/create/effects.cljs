@@ -5,5 +5,6 @@
 
 (rf/reg-fx :effects.profile/create-and-login
  (fn [request]
+   (println "create-and-login fx")
    ;;"node.login" signal will be triggered as a callback
    (native-module/create-account-and-login request)))

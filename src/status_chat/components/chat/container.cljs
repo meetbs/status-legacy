@@ -7,5 +7,6 @@
   (into [rn/view
          {:style {:flex               1
                   :padding-horizontal 8
+                  :padding-bottom     8
                   :margin-top         safe-area/top}}]
         children))

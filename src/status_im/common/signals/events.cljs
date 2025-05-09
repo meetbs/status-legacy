@@ -32,6 +32,7 @@
         type         (.-type data)]
     (log/debug "Signal received" {:type type})
     (log/trace "Signal received" {:payload event-str})
+    (println :event-type type)
     (case type
       "wallet"
       {:fx [[:dispatch [:wallet/signal-received event-js]]]}

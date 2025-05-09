@@ -6,6 +6,7 @@
             [status-chat.init :as init]
             status-chat.onboarding.events
             [status-chat.profile.core :as profile]
+            status-im.common.signals.events
             [taoensso.timbre :as log]
             [utils.transforms :as transforms]))
 
@@ -14,8 +15,8 @@
    {:db db/app-db
     :fx [[:effects.app/get-profiles
           {:on-success #(rf/dispatch [:app/init-profiles %])}]
-         [:effects.app/register-signals-handler
-          #(rf/dispatch [:app/handle-signal %])]]}))
+         #_[:effects.app/register-signals-handler
+            #(rf/dispatch [:signals/signal-received %])]]}))
 
 (rf/reg-fx :effects.app/get-profiles
  (fn [{:keys [on-success on-error]}]

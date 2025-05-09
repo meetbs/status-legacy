@@ -3,4 +3,4 @@
 
 (defn view
   [& children]
-  (into [rn/view {:style {:flex 1}}] children))
+  (into [rn/view {:style {:flex 1 :padding-vertical 20}}] children))

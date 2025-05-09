@@ -98,6 +98,7 @@
 
 (defn create-account-and-login
   [request]
+  (println "creating account")
   (.createAccountAndLogin ^js (account-manager) (types/clj->json request)))
 
 (defn restore-account-and-login

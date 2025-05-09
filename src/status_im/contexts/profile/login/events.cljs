@@ -52,6 +52,7 @@
          log-level                (or (:log-level settings) (config/log-level))
          pairing-completed?       (= (get-in db [:syncing :pairing-status]) :completed)
          biometric-supported-type (get-in db [:biometrics :supported-type])
+         new-onboarding?          (-> db :onboarding/flow boolean)
          new-db                   (-> db
                                       (assoc :profile/profile
                                              (merge profile-overview
@@ -60,6 +61,7 @@
                                       (assoc-in [:activity-center :loading?] true)
                                       (dissoc :centralized-metrics/onboarding-enabled?))
          keycard?                 (get-in new-db [:profile/profile :keycard-pairing])]
+     (println :new-onboarding? new-onboarding?)
      {:db (cond-> new-db
             pairing-completed? (dissoc :syncing))
       :fx (into [[:json-rpc/call
@@ -92,6 +94,9 @@
                  (when keycard?
                    [:dispatch [:centralized-metrics/track :metric/keycard-login]])]
                 (cond
+                  new-onboarding?
+                  [[:dispatch [:onboarding/finish-profile-creation]]]
+
                   (and pairing-completed? biometric-supported-type)
                   [[:dispatch [:update-theme-and-init-root :screen/onboarding.syncing-biometric]]]
 
@@ -176,6 +181,7 @@
 (rf/reg-event-fx
  :profile.login/login-node-signal
  (fn [{db :db} [{:keys [settings account ensUsernames error]}]]
+   (println :login-error error)
    (log/debug "[signals] node.login" "error" error)
    (if error
      {:db (update db :profile/login #(-> % (dissoc :processing) (assoc :error error)))}

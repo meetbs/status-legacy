@@ -12,18 +12,20 @@
     [native-module.core :as native-module]
     [re-frame.core :as re-frame]
     [re-frame.interop :as interop]
+    [react-native.core :as rn]
     [react-native.platform :as platform]
     [react-native.shake :as react-native-shake]
     [reagent.core]
-    status-chat.events
     [status-im.common.log :as logging]
     [taoensso.timbre :as log]
     [status-im.common.universal-links :as universal-links]
     [status-im.config :as config]
+    [status-im.contexts.profile.push-notifications.events :as notifications]
     [status-im.feature-flags :as ff]
     [status-im.navigation.core :as navigation]
     status-im.contexts.wallet.signals
     status-im.events
+    status-chat.events
     [status-im.setup.dev :as dev]
     [status-im.setup.global-error :as global-error]
     [status-im.setup.interceptors :as interceptors]
@@ -60,12 +62,13 @@
   []
   (status-backend-client/init)
   (navigation/init)
+  (native-module/init #(re-frame/dispatch [:signals/signal-received %]))
   (when platform/android?
     (native-module/set-soft-input-mode adjust-resize))
   (logging/setup (config/log-level))
   (global-error/register-handler)
-  ;;(notifications/listen-notifications)
-  ;;(.addEventListener rn/app-state "change" #(re-frame/dispatch [:app-state-change %]))
+  (notifications/listen-notifications)
+  (.addEventListener rn/app-state "change" #(re-frame/dispatch [:app-state-change %]))
   (i18n/set-language "en")
   (i18n-resources/load-language "en")
   (react-native-shake/add-shake-listener #(re-frame/dispatch [:shake-event]))

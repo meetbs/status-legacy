@@ -1,6 +1,7 @@
 (ns status-im.subs.root
   (:require
     [re-frame.core :as re-frame]
+    status-chat.onboarding.subs
     status-im.subs.activity-center
     status-im.subs.alert-banner
     status-im.subs.biometrics
