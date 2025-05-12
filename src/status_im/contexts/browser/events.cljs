@@ -43,7 +43,6 @@
  (fn [{:keys [_]} [tab-id js-event]]
    (let [event       (messages/parse-native-event js-event)
          event-topic (messages/event-topic event)]
-     (pprint/pprint event)
      {:fx [(condp = event-topic
              "website-metadata" [:dispatch [:browser/on-website-metadata tab-id event]])
           ]})))
@@ -51,4 +50,4 @@
 (rf/reg-event-fx :browser/on-website-metadata
  (fn [{:keys [db]} [tab-id event]]
    (let [metadata (messages/get-website-metadata event)]
-     {:db (assoc-in db [:browser/tabs-by-id tab-id :metadata] metadata)})))
+     {:db (update-in db [:browser/tabs-by-id tab-id :metadata] merge metadata)})))

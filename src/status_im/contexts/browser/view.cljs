@@ -4,17 +4,17 @@
             [react-native.gesture :as gesture]
             [react-native.reanimated :as reanimated]
             [status-im.contexts.browser.constants :as browser.constants]
+            [status-im.contexts.browser.core :as browser]
             [status-im.contexts.browser.footer :as footer]
             [status-im.contexts.browser.hooks :as hooks]
             [status-im.contexts.browser.tab.view :as tab]
             [utils.re-frame :as rf]))
 
 (defn render-tab
-  [tab-id]
-  (let [url            (rf/sub [:browser/tab-url tab-id])
-        focused-tab-id (-> (rf/sub [:browser/focused-tab]) :id)
-        ;;freeze-tab?    (browser/freeze-tab? tab-id focused-tab-id)
-        freeze-tab?    (not= tab-id focused-tab-id)]
+  [tab-id idx]
+  (let [url             (rf/sub [:browser/tab-url tab-id])
+        focused-tab-idx (rf/sub [:browser/focused-tab-idx])
+        freeze-tab?     (browser/freeze-tab? idx focused-tab-idx)]
     (hooks/use-deactivate-tab tab-id)
     [rn/view
      {:style {:width  browser.constants/browser-width
@@ -38,7 +38,8 @@
        :scroll-enabled                    false}
       (map-indexed (fn [idx tab-id]
                      ^{:key (str idx "-" tab-id)}
-                     [render-tab tab-id])
+                     [render-tab tab-id idx])
                    tab-ids)]
+
      [gesture/gesture-detector {:gesture gesture}
       [footer/view]]]))

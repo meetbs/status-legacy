@@ -24,8 +24,13 @@
   [event]
   (-> event :data :payload))
 
+(defn get-webview-event-data
+  [event]
+  (-> event
+      (select-keys [:url :can-go-forward :can-go-back])))
+
 (defn get-website-metadata
   [event]
   (-> event
       event-payload
-      (select-keys [:title :logo-url])))
+      (select-keys [:page-title :logo-url])))

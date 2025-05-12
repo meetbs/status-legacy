@@ -30,7 +30,13 @@
     :allows-inline-media-playback        true}])
 
 (comment
-  (rf/sub [:browser/can-focus-next?])
+  (rf/sub [:browser/tab-ids])
+  ;; => [#uuid "b780d00a-7740-43e4-a5db-0ed3cc2b5ab7"
+  ;;     #uuid "c4401b67-35a9-474e-a2c9-f4017017281d"
+  ;;     #uuid "ceaa3002-2b59-4e8f-847c-5ecce16be809"]
+
+
+  (rf/sub [:browser/tab-by-id (uuid "c4401b67-35a9-474e-a2c9-f4017017281d")])
 
   (rf/dispatch [:browser/add-tab "https://app.1inch.io"])
   (rf/dispatch [:browser/add-tab "https://vibor.it"])

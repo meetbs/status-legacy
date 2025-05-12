@@ -1,10 +1,7 @@
 import { useDerivedValue, useSharedValue, scrollTo } from 'react-native-reanimated';
 
-export function useScrollTab({ animatedRef, initialTabIdx, tabWidth }) {
-  const tabValue = useSharedValue(initialTabIdx);
+export function useScrollTab({ animatedRef, xTranslation }) {
   useDerivedValue(() => {
-    scrollTo(animatedRef, tabValue.value * tabWidth, 0, true);
+    scrollTo(animatedRef, xTranslation.value, 0, true);
   });
-
-  return tabValue;
 }

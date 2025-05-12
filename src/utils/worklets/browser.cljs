@@ -16,6 +16,6 @@
     (throw (js/Error.
             (ex-info "Non-existing worklet!"
                      {:name worklet-name
-                      :file "../src/js/worklets/communities.js"})))))
+                      :file "../src/js/worklets/browser.js"})))))
 
 (def use-scroll-tab (worklet-wrapper "useScrollTab"))

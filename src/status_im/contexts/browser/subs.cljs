@@ -60,3 +60,11 @@
    [(rf/subscribe [:browser/tab-by-id tab-id])])
  (fn [[tab-data]]
    (:metadata tab-data)))
+
+(rf/reg-sub :browser/tab-title
+ (fn [[_ tab-id]]
+   [(rf/subscribe [:browser/tab-by-id tab-id])])
+ (fn [[tab-data]]
+   (let [title (-> tab-data :metadata :page-title)
+         url   (-> tab-data :url)]
+     (or title url))))

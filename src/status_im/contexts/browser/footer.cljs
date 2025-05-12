@@ -1,5 +1,8 @@
 (ns status-im.contexts.browser.footer
-  (:require [react-native.fast-image :as fast-image]
+  (:require [quo.core :as quo]
+            [quo.foundations.colors :as colors]
+            [react-native.core :as rn]
+            [react-native.fast-image :as fast-image]
             [react-native.reanimated :as reanimated]
             [status-im.contexts.browser.constants :as browser.constants]
             [utils.re-frame :as rf]))
@@ -7,12 +10,35 @@
 (defn view
   []
   (let [tab-id   (rf/sub [:browser/focused-tab-id])
+        title    (rf/sub [:browser/tab-title tab-id])
         metadata (rf/sub [:browser/tab-metadata tab-id])]
     [reanimated/view
-     {:style {:width           browser.constants/browser-width
-              :align-items     :center
-              :justify-content :center
-              :height          80}}
+     {:style {:width              browser.constants/browser-width
+              :background-color   colors/neutral-100
+              :align-items        :center
+              :justify-content    :space-between
+              :flex-direction     :row
+              :padding-horizontal 20
+              :height             80}}
      [fast-image/fast-image
       {:source (:logo-url metadata)
-       :style  {:width 44 :height 44 :border-radius 12}}]]))
+       :style  {:width 44 :height 44 :border-radius 12}}]
+     [rn/view
+      {:style {:padding            8
+               :background-color   colors/neutral-30
+               :border-radius      12
+               :height             44
+               :margin-horizontal  12
+               :padding-horizontal 20
+               :flex               1
+               :align-items        :center
+               :justify-content    :center}}
+      [quo/text
+       {:size            :paragraph-1
+        :number-of-lines 1
+        :weight          :bold
+        :style           {:color colors/neutral-100}} title]]
+     [rn/view
+      {:style {:width         44
+               :height        44
+               :border-radius 12}}]]))
