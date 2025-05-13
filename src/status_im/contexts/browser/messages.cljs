@@ -33,4 +33,4 @@
   [event]
   (-> event
       event-payload
-      (select-keys [:page-title :logo-url])))
+      (select-keys [:page-title :logo-url :origin-url])))

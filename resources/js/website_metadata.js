@@ -46,6 +46,7 @@ requestAnimationFrame(() => {
   const websiteMetadata = {
     topic: 'website-metadata',
     payload: {
+      originUrl: window.location.origin,
       logoUrl: logoUrl,
       pageTitle: pageTitle,
     },

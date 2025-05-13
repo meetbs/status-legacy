@@ -14,7 +14,8 @@
   [tab-id idx]
   (let [url             (rf/sub [:browser/tab-url tab-id])
         focused-tab-idx (rf/sub [:browser/focused-tab-idx])
-        freeze-tab?     (browser/freeze-tab? idx focused-tab-idx)]
+        ;;freeze-tab?     (browser/freeze-tab? idx focused-tab-idx)
+        freeze-tab?     (not= idx focused-tab-idx)]
     (hooks/use-deactivate-tab tab-id)
     [rn/view
      {:style {:width  browser.constants/browser-width

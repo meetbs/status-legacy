@@ -37,3 +37,13 @@
   [:=>
    [:cat [:or :string :int]]
    :string])
+
+(defn hex-to-number
+  [value]
+  (->> value
+       native-module/hex-to-number))
+
+(schema/=> hex-to-number
+  [:=>
+   [:cat [:or :string :int]]
+   :int])

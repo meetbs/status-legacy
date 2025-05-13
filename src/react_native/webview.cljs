@@ -1,27 +1,33 @@
 (ns react-native.webview
   (:require
     ["react-native-webview" :default rn-webview]
-    [reagent.core :as reagent]))
+    [reagent.core :as reagent]
+    [utils.transforms :as transforms]))
 
 (def view (reagent/adapt-react-class rn-webview))
 
 ;; TODO: doesn't exist pretty sure, remove
 (defn set-active
-  [webview-ref active?]
+  [^js webview-ref active?]
   (some-> ^js webview-ref
           (.setActive active?)))
 
 (defn go-back
-  [webview-ref]
+  [^js webview-ref]
   (some-> ^js webview-ref
           (.goBack)))
 
 (defn go-forward
-  [webview-ref]
+  [^js webview-ref]
   (some-> ^js webview-ref
           (.goForward)))
 
 (defn inject-js
-  [webview-ref js-script]
-  (some-> ^js webview-ref
+  [^js webview-ref js-script]
+  (some-> webview-ref
           (.injectJavaScript js-script)))
+
+(defn post-message
+  [^js webview-ref message]
+  (some-> webview-ref
+          (.postMessage (-> message transforms/clj->json))))

@@ -2,7 +2,9 @@
   (:require [cljs.pprint :as pprint]
             [re-frame.core :as rf]
             [status-im.contexts.browser.db :as browser.db]
-            [status-im.contexts.browser.messages :as messages]))
+            status-im.contexts.browser.effects
+            [status-im.contexts.browser.messages :as messages]
+            status-im.contexts.browser.rpc-events))
 
 (rf/reg-event-fx :browser/set-tab-ref
  (fn [{:keys [db]} [tab-id ref]]
@@ -19,7 +21,7 @@
 
 (rf/reg-event-fx :browser/focus-tab-by-idx
  (fn [{:keys [db]} [tab-idx]]
-   (let [tab-id (browser.db/tab-id-by-index db tab-idx)]
+   (let [tab-id (browser.db/get-tab-id-by-index db tab-idx)]
      {:fx [[:dispatch [:browser/focus-tab tab-id]]]})))
 
 (rf/reg-event-fx :browser/focus-tab
@@ -44,10 +46,29 @@
    (let [event       (messages/parse-native-event js-event)
          event-topic (messages/event-topic event)]
      {:fx [(condp = event-topic
-             "website-metadata" [:dispatch [:browser/on-website-metadata tab-id event]])
-          ]})))
+             "website-metadata" [:dispatch [:browser/on-website-metadata tab-id event]]
+             "rpc"              [:dispatch [:browser.rpc/on tab-id event]]
+             (do (println :unhandled-event-topic event-topic)
+                 (pprint/pprint event)))]})))
 
 (rf/reg-event-fx :browser/on-website-metadata
  (fn [{:keys [db]} [tab-id event]]
-   (let [metadata (messages/get-website-metadata event)]
-     {:db (update-in db [:browser/tabs-by-id tab-id :metadata] merge metadata)})))
+   (let [{:keys [origin-url logo-url page-title]} (messages/get-website-metadata event)
+         dapp-metadata                            {:logo-url   logo-url
+                                                   :page-title page-title}]
+     {:db (update-in db
+                     [:browser/tabs-by-id tab-id]
+                     assoc
+                     :dapp-id  origin-url
+                     :metadata dapp-metadata)
+      :fx [[:dispatch [:browser/save-dapp origin-url dapp-metadata]]]})))
+
+(rf/reg-event-fx :browser/save-dapp
+ (fn [{:keys [db]} [dapp-id dapp-metadata]]
+   (when-not (contains? (:browser/dapps db) dapp-id)
+     ;;TODO: persist dapps
+     {:db (assoc-in db [:browser/dapps dapp-id] dapp-metadata)})))
+
+(rf/reg-event-fx :browser/update-dapp-chain-id
+ (fn [{:keys [db]} [dapp-id chain-id]]
+   {:db (assoc-in db [:browser/dapps dapp-id :chain-id] chain-id)}))
