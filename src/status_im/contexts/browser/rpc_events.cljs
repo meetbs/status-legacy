@@ -1,6 +1,6 @@
 (ns status-im.contexts.browser.rpc-events
-  (:require [cljs.pprint :as pprint]
-            [re-frame.core :as rf]
+  (:require [re-frame.core :as rf]
+            [status-im.contexts.browser.approve-bottom-sheet :as approve-bottom-sheet]
             [status-im.contexts.browser.db :as browser.db]
             [status-im.contexts.browser.rpc-errors :as rpc-errors]
             [status-im.contexts.browser.rpc-params :as rpc-params]
@@ -9,29 +9,63 @@
             [taoensso.timbre :as log]
             [utils.hex :as hex]))
 
-(rf/reg-event-fx :browser.rpc/on
+(rf/reg-event-fx :browser.rpc/show-approve-modal
+ (fn [_ [tab-id event]]
+   {:fx [[:dispatch
+          [:show-bottom-sheet
+           {:hide-handle?              true
+            :drag-content?             false
+            :hide-on-background-press? false
+            :content                   (fn []
+                                         [approve-bottom-sheet/view
+                                          {:tab-id tab-id
+                                           :event  event}])}]]]}))
+
+(rf/reg-event-fx :browser.rpc/on-event
  (fn [{:keys [db]} [tab-id event]]
-   (let [rpc        (:data event)
-         rpc-method (:method rpc)]
-     (pprint/pprint rpc)
-     {;;:db (update-in db [:browser/tabs-by-id tab-id :rpc-events] conj rpc)
-      :fx [(condp = rpc-method
+   (let [current-queue (get db :browser/rpc-queue [])
+         rpc-event     (:data event)
+         new-queue     (conj current-queue
+                             {:tab-id tab-id
+                              :event  rpc-event})]
+     (log/info (str "Browser RPC " (-> rpc-event :method) " for " (browser.db/get-tab-url db tab-id)))
+     (log/info (str "Queue size: " (count current-queue)))
+     {:db (assoc db :browser/rpc-queue new-queue)
+      :fx [(when (empty? current-queue)
+             [:dispatch [:browser.rpc/show-approve-modal tab-id rpc-event]])]})))
+
+(rf/reg-event-fx :browser.rpc/call-next-in-queue
+ (fn [{:keys [db]}]
+   (let [current-queue          (get db :browser/rpc-queue [])
+         remaining-queue        (-> current-queue rest vec)
+         {:keys [tab-id event]} (first remaining-queue)]
+     {:db (assoc db :browser/rpc-queue remaining-queue)
+      :fx [(when event
+             [:dispatch [:browser.rpc/show-approve-modal tab-id event]])]})))
+
+(rf/reg-event-fx :browser.rpc/handle-rpc
+ (fn [_ [tab-id rpc-event]]
+   (let [rpc-method (:method rpc-event)]
+     {:fx [(condp = rpc-method
              "eth_requestAccounts"
-             [:dispatch [:browser.rpc/accounts tab-id rpc]]
+             [:dispatch [:browser.rpc/accounts tab-id rpc-event]]
 
              "eth_accounts"
-             [:dispatch [:browser.rpc/accounts tab-id rpc]]
+             [:dispatch [:browser.rpc/accounts tab-id rpc-event]]
 
              "wallet_requestPermissions"
-             [:dispatch [:browser.rpc/request-permissions tab-id rpc]]
+             [:dispatch [:browser.rpc/request-permissions tab-id rpc-event]]
 
              "wallet_switchEthereumChain"
-             [:dispatch [:browser.rpc/switch-eth-chain tab-id rpc]]
+             [:dispatch [:browser.rpc/switch-eth-chain tab-id rpc-event]]
 
              "eth_chainId"
-             [:dispatch [:browser.rpc/chain-id tab-id rpc]]
+             [:dispatch [:browser.rpc/chain-id tab-id rpc-event]]
 
-             (log/error "Unhandled rpc method" rpc-method))]})))
+             (do
+               (log/error "Unhandled rpc method" rpc-method)
+               [:dispatch
+                [:browser.rpc/send-error tab-id rpc-event :rpc.error/method-not-available]]))]})))
 
 (rf/reg-event-fx :browser.rpc/send
  (fn [{:keys [db]} [tab-id rpc-event message]]
@@ -42,7 +76,8 @@
              {:id      rpc-id
               :jsonrpc "2.0"
               :type    "rpcResponse"
-              :result  message}]]]})))
+              :result  message}]]
+           [:dispatch [:browser.rpc/call-next-in-queue]]]})))
 
 (rf/reg-event-fx :browser.rpc/send-error
  (fn [{:keys [db]} [tab-id rpc-event error]]
@@ -53,7 +88,8 @@
              {:id      rpc-id
               :jsonrpc "2.0"
               :type    "rpcResponse"
-              :error   (rpc-errors/get-error error)}]]]})))
+              :error   (rpc-errors/get-error error)}]]
+           [:dispatch [:browser.rpc/call-next-in-queue]]]})))
 
 (rf/reg-event-fx :browser.rpc/accounts
  (fn [{:keys [db]} [tab-id rpc-event]]
@@ -81,8 +117,8 @@
 
 (rf/reg-event-fx :browser.rpc/request-permissions
  (fn [{:keys [db]} [tab-id rpc-event]]
-   (let [permissions (-> rpc-event :params first)
-         tab-url     (browser.db/get-tab-url db tab-id)]
+   (let [;;permissions (-> rpc-event :params first)
+         tab-url (browser.db/get-tab-url db tab-id)]
      {:fx [[:dispatch
             [:browser.rpc/send tab-id rpc-event
              [{:parentCapability "eth_accounts"

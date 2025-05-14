@@ -47,7 +47,7 @@
          event-topic (messages/event-topic event)]
      {:fx [(condp = event-topic
              "website-metadata" [:dispatch [:browser/on-website-metadata tab-id event]]
-             "rpc"              [:dispatch [:browser.rpc/on tab-id event]]
+             "rpc"              [:dispatch [:browser.rpc/on-event tab-id event]]
              (do (println :unhandled-event-topic event-topic)
                  (pprint/pprint event)))]})))
 
