@@ -1,6 +1,6 @@
-(ns status-im.contexts.browser.rpc-events
+(ns status-im.contexts.browser.events.rpc
   (:require [re-frame.core :as rf]
-            [status-im.contexts.browser.approve-bottom-sheet :as approve-bottom-sheet]
+            [status-im.contexts.browser.components.approve-bottom-sheet :as approve-bottom-sheet]
             [status-im.contexts.browser.db :as browser.db]
             [status-im.contexts.browser.rpc-errors :as rpc-errors]
             [status-im.contexts.browser.rpc-params :as rpc-params]

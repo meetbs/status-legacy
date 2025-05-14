@@ -1,10 +1,10 @@
-(ns status-im.contexts.browser.events
+(ns status-im.contexts.browser.events.core
   (:require [cljs.pprint :as pprint]
             [re-frame.core :as rf]
             [status-im.contexts.browser.db :as browser.db]
-            status-im.contexts.browser.effects
-            [status-im.contexts.browser.messages :as messages]
-            status-im.contexts.browser.rpc-events))
+            status-im.contexts.browser.events.effects
+            status-im.contexts.browser.events.rpc
+            [status-im.contexts.browser.messages :as messages]))
 
 (rf/reg-event-fx :browser/set-tab-ref
  (fn [{:keys [db]} [tab-id ref]]

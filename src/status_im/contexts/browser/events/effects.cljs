@@ -1,4 +1,4 @@
-(ns status-im.contexts.browser.effects
+(ns status-im.contexts.browser.events.effects
   (:require [cljs.pprint :as pprint]
             [re-frame.core :as rf]
             [react-native.webview :as webview]))

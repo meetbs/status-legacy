@@ -5,7 +5,7 @@
             [react-native.reanimated :as reanimated]
             [react-native.webview :as webview]
             [status-im.contexts.browser.core :as browser]
-            [status-im.contexts.browser.js-scripts :as js-scripts]
+            [status-im.contexts.browser.js-scripts.core :as js-scripts]
             [utils.re-frame :as rf]
             [utils.worklets.browser :as worklets.browser]))
 

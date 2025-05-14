@@ -1,4 +1,4 @@
-(ns status-im.contexts.browser.approve-bottom-sheet
+(ns status-im.contexts.browser.components.approve-bottom-sheet
   (:require [quo.core :as quo]
             [react-native.core :as rn]
             [status-im.common.raw-data-block.view :as data-block]

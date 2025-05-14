@@ -1,4 +1,4 @@
-(ns status-im.contexts.browser.footer
+(ns status-im.contexts.browser.components.footer
   (:require [quo.core :as quo]
             [quo.foundations.colors :as colors]
             [react-native.core :as rn]

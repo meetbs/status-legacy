@@ -3,11 +3,10 @@
             [react-native.freeze :as freeze]
             [react-native.gesture :as gesture]
             [react-native.reanimated :as reanimated]
+            [status-im.contexts.browser.components.footer :as footer]
+            [status-im.contexts.browser.components.webview-tab :as webview-tab]
             [status-im.contexts.browser.constants :as browser.constants]
-            [status-im.contexts.browser.core :as browser]
-            [status-im.contexts.browser.footer :as footer]
             [status-im.contexts.browser.hooks :as hooks]
-            [status-im.contexts.browser.tab.view :as tab]
             [utils.re-frame :as rf]))
 
 (defn render-tab
@@ -21,7 +20,7 @@
      {:style {:width  browser.constants/browser-width
               :height browser.constants/browser-height}}
      [freeze/view {:freeze freeze-tab?}
-      [tab/view
+      [webview-tab/view
        {:tab-id tab-id
         :url    url}]]]))
 
