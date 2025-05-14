@@ -3,3 +3,5 @@
 
 (def browser-width (-> (rn/get-window) :width))
 (def browser-height "100%")
+
+(def default-chain-id 1)

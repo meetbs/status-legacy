@@ -36,6 +36,21 @@
    {:db (-> db
             (assoc :browser/tabs-by-id {}
                    :browser/tab-ids    []))
+    :fx [[:fx.browser/get-dapp-permissions
+          {:on-error   (fn [error] (println :error error))
+           :on-success (fn [permissions]
+                         (rf/dispatch [:browser/on-init-done permissions]))}]]}))
+
+(rf/reg-event-fx :browser/on-init-done
+ (fn [{:keys [db]} [permissions]]
+   {:db (assoc db :browser/permissions permissions)
+    :fx [[:dispatch [:browser/init-tabs]]]}))
+
+(rf/reg-event-fx :browser/init-tabs
+ (fn [{:keys [db]}]
+   {:db (-> db
+            (assoc :browser/tabs-by-id {}
+                   :browser/tab-ids    []))
     :fx [[:dispatch [:browser/add-tab "https://app.uniswap.org"]]
          [:dispatch [:browser/add-tab "https://app.1inch.io"]]
          [:dispatch [:browser/add-tab "https://vibor.it"]]

@@ -1,5 +1,6 @@
 (ns status-im.contexts.browser.events.rpc
-  (:require [re-frame.core :as rf]
+  (:require [cljs.pprint :as pprint]
+            [re-frame.core :as rf]
             [status-im.contexts.browser.components.approve-bottom-sheet :as approve-bottom-sheet]
             [status-im.contexts.browser.db :as browser.db]
             [status-im.contexts.browser.rpc-errors :as rpc-errors]
@@ -9,17 +10,20 @@
             [taoensso.timbre :as log]
             [utils.hex :as hex]))
 
-(rf/reg-event-fx :browser.rpc/show-approve-modal
- (fn [_ [tab-id event]]
-   {:fx [[:dispatch
-          [:show-bottom-sheet
-           {:hide-handle?              true
-            :drag-content?             false
-            :hide-on-background-press? false
-            :content                   (fn []
-                                         [approve-bottom-sheet/view
-                                          {:tab-id tab-id
-                                           :event  event}])}]]]}))
+(rf/reg-event-fx :browser.rpc/process-rpc
+ (fn [{:keys [db]} [tab-id rpc-event]]
+   (let [tab            (-> db (browser.db/get-tab tab-id))
+         connector-dapp {:url     (:dapp-id tab)
+                         :name    (-> tab :metadata :page-title (or (:dapp-id tab)))
+                         :iconUrl (-> tab :metadata :logo-url)
+                         :chainId (browser.db/get-dapp-chain-id db (:dapp-id tab))}]
+     (pprint/pprint rpc-event)
+     {:fx [[:fx.browser/call-connector-rpc
+            {:rpc-event  rpc-event
+             :dapp       connector-dapp
+             :on-error   #(rf/dispatch [:browser.rpc/send-error tab-id rpc-event
+                                        :rpc.error/user-rejected])
+             :on-success #(rf/dispatch [:browser.rpc/send tab-id rpc-event %])}]]})))
 
 (rf/reg-event-fx :browser.rpc/on-event
  (fn [{:keys [db]} [tab-id event]]
@@ -32,7 +36,7 @@
      (log/info (str "Queue size: " (count current-queue)))
      {:db (assoc db :browser/rpc-queue new-queue)
       :fx [(when (empty? current-queue)
-             [:dispatch [:browser.rpc/show-approve-modal tab-id rpc-event]])]})))
+             [:dispatch [:browser.rpc/process-rpc tab-id rpc-event]])]})))
 
 (rf/reg-event-fx :browser.rpc/call-next-in-queue
  (fn [{:keys [db]}]
@@ -41,7 +45,43 @@
          {:keys [tab-id event]} (first remaining-queue)]
      {:db (assoc db :browser/rpc-queue remaining-queue)
       :fx [(when event
-             [:dispatch [:browser.rpc/show-approve-modal tab-id event]])]})))
+             [:dispatch [:browser.rpc/process-rpc tab-id event]])]})))
+
+(rf/reg-event-fx :browser.rpc/on-request-accounts-signal
+ (fn [_ [request]]
+   {:fx [[:dispatch
+          [:show-bottom-sheet
+           {:hide-handle?              true
+            :drag-content?             false
+            :hide-on-background-press? false
+            :content                   (fn []
+                                         [approve-bottom-sheet/view {:request request}])}]]]}))
+
+(rf/reg-event-fx :browser.rpc/approve-request-accounts
+ (fn [{:keys [db]} [request]]
+   (let [addresses (account.db/get-accounts-addresses db)
+         response  {:requestId (:request-id request)
+                    :chainId   1
+                    :account   (first addresses)}]
+     {:fx [[:fx.browser/approve-request-accounts
+            {:response response
+             :on-error #(log/error "Failed to approve"
+                                   {:error    %
+                                    :response response})}]]})))
+
+(rf/reg-event-fx :browser.rpc/reject-request-accounts
+ (fn [_ [request]]
+   (let [response {:requestId (:request-id request)}]
+     {:fx [[:fx.browser/reject-request-accounts
+            {:response response
+             :on-error #(log/error "Failed to reject"
+                                   {:error    %
+                                    :response response})}]]})))
+
+(rf/reg-event-fx :browser.rpc/on-permission-granted
+ (fn [_ [dapp]]
+   (log/info "dApp permission granted")
+   (pprint/pprint dapp)))
 
 (rf/reg-event-fx :browser.rpc/handle-rpc
  (fn [_ [tab-id rpc-event]]
@@ -71,6 +111,7 @@
  (fn [{:keys [db]} [tab-id rpc-event message]]
    (let [rpc-id      (:id rpc-event)
          webview-ref (get-in db [:browser/tabs-by-id tab-id :ref])]
+     (println :browser.rpc/send message)
      {:fx [[:fx.browser/send-message
             [webview-ref
              {:id      rpc-id

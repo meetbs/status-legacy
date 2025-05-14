@@ -32,7 +32,8 @@
    :alchemyArbitrumMainnetToken   config/ALCHEMY_ARBITRUM_MAINNET_TOKEN
    :alchemyArbitrumSepoliaToken   config/ALCHEMY_ARBITRUM_SEPOLIA_TOKEN
    :alchemyBaseMainnetToken       config/ALCHEMY_BASE_MAINNET_TOKEN
-   :alchemyBaseSepoliaToken       config/ALCHEMY_BASE_SEPOLIA_TOKEN})
+   :alchemyBaseSepoliaToken       config/ALCHEMY_BASE_SEPOLIA_TOKEN
+   :apiConfig                     {:connectorEnabled true}})
 
 (defn- common-config
   []

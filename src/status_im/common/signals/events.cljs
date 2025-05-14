@@ -1,5 +1,6 @@
 (ns status-im.common.signals.events
   (:require
+    [camel-snake-kebab.extras :as cske]
     [legacy.status-im.chat.models.message :as models.message]
     [legacy.status-im.mailserver.core :as mailserver]
     [legacy.status-im.visibility-status-updates.core :as visibility-status-updates]
@@ -45,11 +46,10 @@
       "wallet.router.transactions-sent"
       {:fx [[:dispatch [:wallet/transactions-sent-signal-received (transforms/js->clj event-js)]]]}
 
-      "envelope.sent"
-      (messages.transport/update-envelopes-status
-       cofx
-       (:ids (transforms/js->clj event-js))
-       :sent)
+      "envelope.sent" (messages.transport/update-envelopes-status
+                       cofx
+                       (:ids (transforms/js->clj event-js))
+                       :sent)
 
       "envelope.expired"
       (messages.transport/update-envelopes-status
@@ -109,5 +109,19 @@
 
       "backup.performed"
       {:db (assoc-in db [:profile/profile :last-backup] (oops/oget event-js :lastBackup))}
+
+      "connector.sendRequestAccounts"
+      {:fx [[:dispatch
+             [:browser.rpc/on-request-accounts-signal
+              (->> event-js
+                   transforms/js->clj
+                   (cske/transform-keys transforms/->kebab-case-keyword))]]]}
+
+      "connector.dAppPermissionGranted"
+      {:fx [[:dispatch
+             [:browser.rpc/on-permission-granted
+              (->> event-js
+                   transforms/js->clj
+                   (cske/transform-keys transforms/->kebab-case-keyword))]]]}
 
       (log/debug "Event " type " not handled"))))

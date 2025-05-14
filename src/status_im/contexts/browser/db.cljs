@@ -1,4 +1,5 @@
-(ns status-im.contexts.browser.db)
+(ns status-im.contexts.browser.db
+  (:require [status-im.contexts.browser.constants :as browser.constants]))
 
 (defn get-tab-ids
   [db]
@@ -36,3 +37,14 @@
   [db tab-id]
   (->> (get-dapp-id db tab-id)
        (get-dapp-by-id db)))
+
+(defn get-dapp-permissions
+  [db]
+  (get db :browser/permissions))
+
+(defn get-dapp-chain-id
+  [db dapp-url]
+  (-> db
+      get-dapp-permissions
+      (get dapp-url)
+      (get :chain-id browser.constants/default-chain-id)))

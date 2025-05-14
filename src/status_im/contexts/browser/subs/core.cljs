@@ -9,6 +9,10 @@
  (fn [db]
    (get db :browser/tabs-by-id)))
 
+(rf/reg-sub :browser/permissions
+ (fn [db]
+   (get db :browser/permissions)))
+
 (rf/reg-sub :browser/focused-tab-id
  (fn [db]
    (let [default (-> db :browser/tab-ids first)]

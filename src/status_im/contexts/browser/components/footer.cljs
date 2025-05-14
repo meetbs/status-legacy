@@ -20,12 +20,14 @@
               :flex-direction     :row
               :padding-horizontal 20
               :height             80}}
-     [fast-image/fast-image
-      {:source (:logo-url metadata)
-       :style  {:width 44 :height 44 :border-radius 12}}]
+     [rn/view
+      {:style {:width         44
+               :height        44
+               :border-radius 12}}]
      [rn/view
       {:style {:padding            8
                :background-color   colors/neutral-30
+               :flex-direction     :row
                :border-radius      12
                :height             44
                :margin-horizontal  12
@@ -33,11 +35,15 @@
                :flex               1
                :align-items        :center
                :justify-content    :center}}
+      [fast-image/fast-image
+       {:source (:logo-url metadata)
+        :style  {:width 24 :height 24 :border-radius 8}}]
       [quo/text
        {:size            :paragraph-1
         :number-of-lines 1
         :weight          :bold
-        :style           {:color colors/neutral-100}} title]]
+        :style           {:color       colors/neutral-100
+                          :margin-left 12}} title]]
      [rn/view
       {:style {:width         44
                :height        44
