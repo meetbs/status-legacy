@@ -23,7 +23,6 @@
                 (merge json-rpc)
                 (merge dapp)
                 (dissoc :topic))]
-    (pprint/pprint arg)
     (rpc/call-async :connector_callRPC false (transforms/clj->json arg))))
 
 (defn approve-accounts-request
@@ -37,6 +36,18 @@
   (->> response
        clj->js
        (rpc/call-async :connector_requestAccountsRejected false)))
+
+(defn approve-transaction
+  [response]
+  (->> response
+       clj->js
+       (rpc/call-async :connector_sendTransactionAccepted false)))
+
+(defn reject-transaction
+  [response]
+  (->> response
+       clj->js
+       (rpc/call-async :connector_sendTransactionRejected false)))
 
 (defn get-dapp-browsers
   []

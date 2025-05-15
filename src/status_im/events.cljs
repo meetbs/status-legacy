@@ -58,6 +58,7 @@
     status-im.contexts.wallet.swap.events
     status-im.contexts.wallet.wallet-connect.events.core
     [status-im.db :as db]
+    status-im.effects
     status-im.navigation.effects
     status-im.navigation.events
     [utils.re-frame :as rf]))

@@ -119,7 +119,28 @@
 
       "connector.dAppPermissionGranted"
       {:fx [[:dispatch
-             [:browser.rpc/on-permission-granted
+             [:browser.rpc/on-permission-granted-signal
+              (->> event-js
+                   transforms/js->clj
+                   (cske/transform-keys transforms/->kebab-case-keyword))]]]}
+
+      "connector.dAppChainIdSwitched"
+      {:fx [[:dispatch
+             [:browser.rpc/on-chain-switched-signal
+              (->> event-js
+                   transforms/js->clj
+                   (cske/transform-keys transforms/->kebab-case-keyword))]]]}
+
+      "connector.dAppPermissionRevoked"
+      {:fx [[:dispatch
+             [:browser.rpc/on-permission-revoked-signal
+              (->> event-js
+                   transforms/js->clj
+                   (cske/transform-keys transforms/->kebab-case-keyword))]]]}
+
+      "connector.sendTransaction"
+      {:fx [[:dispatch
+             [:browser.rpc/on-transaction-signal
               (->> event-js
                    transforms/js->clj
                    (cske/transform-keys transforms/->kebab-case-keyword))]]]}

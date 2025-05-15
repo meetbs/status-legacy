@@ -8,7 +8,7 @@
             [utils.string]))
 
 (rf/reg-sub
- :wallet-connect/account-details-by-address
+ :dapps/account-details-by-address
  :<- [:wallet/accounts-without-watched-accounts]
  (fn [accounts [_ address]]
    (let [{:keys [customization-color name emoji]} (wallet-utils/get-account-by-address accounts address)]

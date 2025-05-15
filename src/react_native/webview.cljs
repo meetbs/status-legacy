@@ -6,12 +6,6 @@
 
 (def view (reagent/adapt-react-class rn-webview))
 
-;; TODO: doesn't exist pretty sure, remove
-(defn set-active
-  [^js webview-ref active?]
-  (some-> ^js webview-ref
-          (.setActive active?)))
-
 (defn go-back
   [^js webview-ref]
   (some-> ^js webview-ref

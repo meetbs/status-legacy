@@ -1,10 +1,12 @@
 (ns status-im.contexts.browser.events.core
   (:require [cljs.pprint :as pprint]
             [re-frame.core :as rf]
+            [status-im.contexts.browser.api :as browser.api]
             [status-im.contexts.browser.db :as browser.db]
             status-im.contexts.browser.events.effects
             status-im.contexts.browser.events.rpc
-            [status-im.contexts.browser.messages :as messages]))
+            [status-im.contexts.browser.messages :as messages]
+            [taoensso.timbre :as log]))
 
 (rf/reg-event-fx :browser/set-tab-ref
  (fn [{:keys [db]} [tab-id ref]]
@@ -32,28 +34,17 @@
        {:db (assoc db :browser/focused-tab-id tab-id)}))))
 
 (rf/reg-event-fx :browser/init
- (fn [{:keys [db]}]
-   {:db (-> db
-            (assoc :browser/tabs-by-id {}
-                   :browser/tab-ids    []))
-    :fx [[:fx.browser/get-dapp-permissions
-          {:on-error   (fn [error] (println :error error))
-           :on-success (fn [permissions]
-                         (rf/dispatch [:browser/on-init-done permissions]))}]]}))
-
-(rf/reg-event-fx :browser/on-init-done
- (fn [{:keys [db]} [permissions]]
-   {:db (assoc db :browser/permissions permissions)
-    :fx [[:dispatch [:browser/init-tabs]]]}))
+ (fn [_]
+   {:fx [[:dispatch [:browser/init-tabs]]
+         [:dispatch [:browser.rpc/get-permissions]]]}))
 
 (rf/reg-event-fx :browser/init-tabs
  (fn [{:keys [db]}]
    {:db (-> db
             (assoc :browser/tabs-by-id {}
                    :browser/tab-ids    []))
-    :fx [[:dispatch [:browser/add-tab "https://app.uniswap.org"]]
-         [:dispatch [:browser/add-tab "https://app.1inch.io"]]
-         [:dispatch [:browser/add-tab "https://vibor.it"]]
+    :fx [[:dispatch [:browser/add-tab "https://pancakeswap.finance/swap"]]
+         [:dispatch [:browser/add-tab "https://app.uniswap.org"]]
          [:dispatch [:browser/focus-tab 0]]]}))
 
 (rf/reg-event-fx :browser/on-message

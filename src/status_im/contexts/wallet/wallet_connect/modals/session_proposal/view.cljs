@@ -88,7 +88,7 @@
                 all-networks-in-session?]}       (rf/sub
                                                   [:wallet-connect/session-proposal-network-details])
         address                                  (rf/sub [:wallet-connect/current-proposal-address])
-        {:keys [name customization-color emoji]} (rf/sub [:wallet-connect/account-details-by-address
+        {:keys [name customization-color emoji]} (rf/sub [:dapps/account-details-by-address
                                                           address])
         network-names                            (->> session-networks
                                                       (map format-network-name)

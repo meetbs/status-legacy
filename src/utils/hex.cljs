@@ -41,6 +41,7 @@
 (defn hex-to-number
   [value]
   (->> value
+       normalize-hex
        native-module/hex-to-number))
 
 (schema/=> hex-to-number
