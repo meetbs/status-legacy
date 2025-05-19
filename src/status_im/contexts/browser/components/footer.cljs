@@ -102,7 +102,7 @@
 (defn tabs-btn
   []
   (let [tab-id       (rf/sub [:browser/focused-tab-id])
-        browser-mode (rf/sub [:browser/mode tab-id])]
+        browser-mode (rf/sub [:browser/mode])]
     [rn/pressable
      {:style    {:flex            1
                  :align-items     :center

@@ -8,6 +8,8 @@
             [react-native.gesture :as gesture]
             [react-native.reanimated :as reanimated]
             [react-native.safe-area :as safe-area]
+            [react-native.view-shot :as view-shot]
+            [reagent.core :as reagent]
             [status-im.contexts.browser.components.footer :as footer]
             [status-im.contexts.browser.components.webview-tab :as webview-tab]
             [status-im.contexts.browser.constants :as browser.constants]
@@ -37,34 +39,98 @@
                                                           idx
                                                           [scale-down-amount 1 scale-down-amount])}]}
              {:width            browser.constants/browser-width
-              :transform-origin :bottom
+              :height           browser.constants/browser-height
               :border-radius    20
+              :transform-origin :bottom
               :overflow         :hidden
-              :background-color (colors/theme-colors colors/white colors/neutral-95 theme)
-              :height           browser.constants/browser-height}]}]
+              :background-color (colors/theme-colors colors/white colors/neutral-95 theme)}]}]
           children)))
+
+(defn use-screenshot-tab
+  [tab-id]
+  (let [ref        (rn/use-ref)
+        capture    (fn []
+                     (println "capture" tab-id)
+                     (some-> (.-current ^js ref)
+                             (view-shot/capture)
+                             (.then #(rf/dispatch [:browser/add-tab-preview tab-id %]))
+                             (.catch #(println :capture-error %))))
+        options    {:fileName (str "tab-screenshot-" tab-id)
+                    :format   :jpg
+                    :quality  0.9}
+        screenshot (rf/sub [:browser/tab-preview tab-id])]
+    {:capture    capture
+     :options    options
+     :ref        ref
+     :screenshot screenshot}))
+
+(defn placeholder
+  [{:keys [url]}]
+  [rn/view
+   {:style
+    {:width         browser.constants/browser-width
+     :height        browser.constants/browser-height
+     :border-radius 20}}
+   [fast-image/fast-image
+    {:source url
+     :style  {:flex 1}}]])
 
 (defn render-tab
   [tab-id idx x-translation-value]
-  (let [url             (rf/sub [:browser/tab-url tab-id])
-        tab-type        (rf/sub [:browser/tab-type tab-id])
-        focused-tab-idx (rf/sub [:browser/focused-tab-idx])
-        freeze-tab?     (browser/freeze-tab? idx focused-tab-idx)
-        ;;freeze-tab?     (not= idx focused-tab-idx)
-       ]
-    [tab-container
-     {:idx                 idx
-      :x-translation-value x-translation-value}
-     [freeze/view {:freeze freeze-tab?}
-      (if (= :tab/native tab-type)
-        [rn/view
-         {:style {:margin-top (- 10 safe-area/top)
-                  :z-index    5
-                  :flex       1}}
-         (get native-dapps/views url)]
-        [webview-tab/view
-         {:tab-id tab-id
-          :url    url}])]]))
+  (let [url                                      (rf/sub [:browser/tab-url tab-id])
+        tab-type                                 (rf/sub [:browser/tab-type tab-id])
+        browser-mode                             (rf/sub [:browser/mode])
+        focused-tab-idx                          (rf/sub [:browser/focused-tab-idx])
+        ;;freeze-tab?                              (browser/freeze-tab? idx focused-tab-idx)
+        freeze-tab?                              (not= idx focused-tab-idx)
+        {:keys [ref options capture screenshot]} (use-screenshot-tab tab-id)
+        screenshot-interval                      (rn/use-ref-atom nil)
+        [freeze? set-freeze]                     (rn/use-state freeze-tab?)
+        placeholder-opacity-value                (reanimated/use-shared-value (if freeze-tab? 1 0))]
+    (rn/use-effect (fn []
+                     (if freeze-tab?
+                       (when @screenshot-interval
+                         (js/clearInterval @screenshot-interval))
+                       (let [interval-id (js/setInterval capture 4000)]
+                         (js/setTimeout capture 800)
+                         (reset! screenshot-interval interval-id))))
+                   [freeze-tab?])
+    (rn/use-unmount (fn [] (js/clearInterval @screenshot-interval)))
+    (rn/use-effect (fn []
+                     (reanimated/animate-shared-value-with-delay placeholder-opacity-value
+                                                                 (if freeze-tab? 1 0)
+                                                                 400
+                                                                 :easing2
+                                                                 400)
+                     (js/setTimeout #(set-freeze freeze-tab?) 800))
+                   [freeze-tab?])
+    [view-shot/view
+     {:ref     ref
+      :style   {:flex 1}
+      :options options}
+     [tab-container
+      {:idx                 idx
+       :x-translation-value x-translation-value}
+      [freeze/view
+       {:freeze      freeze-tab?
+        :placeholder (reagent/as-element
+                      [placeholder {:url screenshot :opacity-value placeholder-opacity-value}])
+       }
+       (if (= :tab/native tab-type)
+         [rn/view
+          {:style {:margin-top (- 10 safe-area/top)
+                   :z-index    5
+                   :flex       1}}
+          (get native-dapps/views url)]
+         [webview-tab/view
+          {:tab-id tab-id
+           :url    url}])]
+      (when freeze?
+        [reanimated/view
+         {:pointer-events :none
+          :style          [{:opacity placeholder-opacity-value}
+                           {:position :absolute :left 0 :right 0 :bottom 0 :top 0}]}
+         [placeholder {:url screenshot}]])]]))
 
 (def preview-width
   (/ (- browser.constants/browser-width (* 3 20)) 2))
@@ -78,8 +144,9 @@
 
 (defn tab-preview
   [tab-id idx]
-  (let [tab  (rf/sub [:browser/tab-by-id tab-id])
-        dapp (rf/sub [:browser/dapp-for-tab tab-id])]
+  (let [tab         (rf/sub [:browser/tab-by-id tab-id])
+        dapp        (rf/sub [:browser/dapp-for-tab tab-id])
+        preview-url (rf/sub [:browser/tab-preview tab-id])]
     [rn/pressable
      {:on-press #(on-press-preview tab-id)
       :style    {:align-items      :center
@@ -88,21 +155,38 @@
                  :border-radius    12
                  :width            preview-width
                  :height           preview-height}}
+     [fast-image/fast-image
+      {:source      preview-url
+       :resize-mode :cover
+       :style       {:border-radius 12
+                     :width         preview-width
+                     :height        preview-height}}]
      [rn/view
-      (if (= :tab/native (:type tab))
-        ;; TODO: remove `when`
-        (when (:icon dapp)
-          [rn/view
-           {:style {:background-color colors/neutral-20
-                    :padding          4
-                    :border-radius    20
-                    :overflow         :hidden}}
-           [rn/view {:style {:transform [{:scale 0.8}]}}
-            [quo/icon (:icon dapp)
-             {:size 24 :color colors/neutral-80}]]])
-        [fast-image/fast-image
-         {:source (:logo-url dapp)
-          :style  {:width 32 :height 32 :border-radius 20}}])]]))
+      {:style {:position        :absolute
+               :bottom          -8
+               :left            0
+               :right           0
+               :justify-content :center
+               :align-items     :center}}
+      [rn/view
+       {:style {:width            32
+                :height           32
+                :background-color colors/neutral-20
+                :border-radius    20
+                :justify-content  :center
+                :align-items      :center}}
+       (if (= :tab/native (:type tab))
+         ;; TODO: remove `when`
+         (when (:icon dapp)
+           [rn/view
+            {:style {:padding  4
+                     :overflow :hidden}}
+            [rn/view {:style {:transform [{:scale 0.8}]}}
+             [quo/icon (:icon dapp)
+              {:size 24 :color colors/neutral-80}]]])
+         [fast-image/fast-image
+          {:source (:logo-url dapp)
+           :style  {:width 32 :height 32 :border-radius 20}}])]]]))
 
 (defn tabs-mode
   []

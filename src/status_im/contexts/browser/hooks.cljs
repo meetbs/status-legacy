@@ -52,7 +52,8 @@
   (let [focused-tab-idx     (rf/sub [:browser/focused-tab-idx])
         browser-mode        (rf/sub [:browser/mode])
         gestures-enabled?   (= browser-mode :browser-mode/browser)
-        x-translation-value (reanimated/use-shared-value (or (browser/tab-position focused-tab-idx) 0))
+        x-translation-value (reanimated/use-shared-value
+                             (or (browser/tab-position focused-tab-idx) 0))
         can-focus-next?     (rf/sub [:browser/can-focus-next?])
         can-focus-prev?     (rf/sub [:browser/can-focus-prev?])]
 
