@@ -23,7 +23,7 @@
  (fn [{:keys [db]} [tab-id rpc-event]]
    (let [tab            (-> db (browser.db/get-tab tab-id))
          connector-dapp {:url     (:dapp-id tab)
-                         :name    (-> tab :metadata :page-title (or (:dapp-id tab)))
+                         :name    (-> tab :metadata :title (or (:dapp-id tab)))
                          :iconUrl (-> tab :metadata :logo-url)
                          :chainId (browser.db/get-dapp-chain-id db (:dapp-id tab))}]
      {:fx [[:fx.promise
@@ -175,11 +175,11 @@
 
 (rf/reg-event-fx :browser.rpc/on-chain-switched-signal
  (fn [{:keys [db]} [{:keys [chain-id url]}]]
-   (let [{:keys [page-title]} (browser.db/get-dapp-by-id db url)
-         new-chain-id         (hex/hex-to-number chain-id)
-         network-name         (networks.db/get-network-name db new-chain-id)]
+   (let [{:keys [title]} (browser.db/get-dapp-by-id db url)
+         new-chain-id    (hex/hex-to-number chain-id)
+         network-name    (networks.db/get-network-name db new-chain-id)]
      {:db (assoc-in db [:browser/permissions url :chain-id] new-chain-id)
       :fx [[:dispatch
             [:toasts/upsert
              {:type :positive
-              :text (str page-title " switched the network to " network-name)}]]]})))
+              :text (str title " switched the network to " network-name)}]]]})))

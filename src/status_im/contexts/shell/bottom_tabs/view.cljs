@@ -5,7 +5,6 @@
     [react-native.core :as rn]
     [react-native.gesture :as gesture]
     [react-native.reanimated :as reanimated]
-    [status-im.config :as config]
     [status-im.contexts.shell.bottom-tabs.style :as style]
     [status-im.contexts.shell.constants :as shell.constants]
     [status-im.feature-flags :as ff]

@@ -1,24 +1,25 @@
 (ns status-im.contexts.browser.events.core
   (:require [cljs.pprint :as pprint]
             [re-frame.core :as rf]
-            [status-im.contexts.browser.api :as browser.api]
             [status-im.contexts.browser.db :as browser.db]
             status-im.contexts.browser.events.effects
             status-im.contexts.browser.events.rpc
             [status-im.contexts.browser.messages :as messages]
-            [taoensso.timbre :as log]))
+            [status-im.contexts.browser.native-dapps :as native-dapps]))
 
 (rf/reg-event-fx :browser/set-tab-ref
  (fn [{:keys [db]} [tab-id ref]]
    {:db (assoc-in db [:browser/tabs-by-id tab-id :ref] ref)}))
 
 (rf/reg-event-fx :browser/add-tab
- (fn [{:keys [db]} [url]]
+ (fn [{:keys [db]} [url tab-type]]
    (let [tab-id (random-uuid)]
      {:db (-> db
               (assoc-in [:browser/tabs-by-id tab-id]
-                        {:url url
-                         :id  tab-id})
+                        {:type    tab-type
+                         :url     url
+                         :dapp-id url
+                         :id      tab-id})
               (update :browser/tab-ids conj tab-id))})))
 
 (rf/reg-event-fx :browser/focus-tab-by-idx
@@ -33,9 +34,23 @@
      (when valid-tab-id?
        {:db (assoc db :browser/focused-tab-id tab-id)}))))
 
+(rf/reg-event-fx :browser/save-native-dapp
+ (fn [_ [dapp-id]]
+   {:fx [[:dispatch [:browser/save-dapp dapp-id (get native-dapps/metadata dapp-id)]]]}))
+
+(rf/reg-event-fx :browser/init-native-dapps
+ (fn [_]
+   {:fx [[:dispatch [:browser/save-native-dapp "wallet.status"]]
+         [:dispatch [:browser/save-native-dapp "messages.status"]]
+         [:dispatch [:browser/save-native-dapp "communities.status"]]
+         [:dispatch [:browser/add-tab "wallet.status" :tab/native]]
+         [:dispatch [:browser/add-tab "messages.status" :tab/native]]
+         [:dispatch [:browser/add-tab "communities.status" :tab/native]]]}))
+
 (rf/reg-event-fx :browser/init
  (fn [_]
-   {:fx [[:dispatch [:browser/init-tabs]]
+   {:fx [[:dispatch [:browser/init-native-dapps]]
+         [:dispatch [:browser/init-tabs]]
          [:dispatch [:browser.rpc/get-permissions]]]}))
 
 (rf/reg-event-fx :browser/init-tabs
@@ -43,9 +58,9 @@
    {:db (-> db
             (assoc :browser/tabs-by-id {}
                    :browser/tab-ids    []))
-    :fx [[:dispatch [:browser/add-tab "https://pancakeswap.finance/swap"]]
-         [:dispatch [:browser/add-tab "https://app.uniswap.org"]]
-         [:dispatch [:browser/focus-tab 0]]]}))
+    :fx [[:dispatch [:browser/add-tab "https://pancakeswap.finance/swap" :tab/web]]
+         [:dispatch [:browser/add-tab "https://app.uniswap.org" :tab/web]]
+         [:dispatch [:browser/focus-tab-by-idx 0]]]}))
 
 (rf/reg-event-fx :browser/on-message
  (fn [{:keys [_]} [tab-id js-event]]
@@ -61,12 +76,13 @@
  (fn [{:keys [db]} [tab-id event]]
    (let [{:keys [origin-url logo-url page-title]} (messages/get-website-metadata event)
          dapp-metadata                            {:logo-url   logo-url
-                                                   :page-title page-title}]
+                                                   :origin-url origin-url
+                                                   :title      page-title}]
      {:db (update-in db
                      [:browser/tabs-by-id tab-id]
                      assoc
-                     :dapp-id  origin-url
-                     :metadata dapp-metadata)
+                     :dapp-id
+                     origin-url)
       :fx [[:dispatch [:browser/save-dapp origin-url dapp-metadata]]]})))
 
 (rf/reg-event-fx :browser/save-dapp
@@ -74,7 +90,3 @@
    (when-not (contains? (:browser/dapps db) dapp-id)
      ;;TODO: persist dapps
      {:db (assoc-in db [:browser/dapps dapp-id] dapp-metadata)})))
-
-(rf/reg-event-fx :browser/update-dapp-chain-id
- (fn [{:keys [db]} [dapp-id chain-id]]
-   {:db (assoc-in db [:browser/dapps dapp-id :chain-id] chain-id)}))

@@ -9,18 +9,6 @@
             [utils.re-frame :as rf]
             [utils.worklets.browser :as worklets.browser]))
 
-(defn use-deactivate-tab
-  [tab-id]
-  (let [focused-tab-id (-> (rf/sub [:browser/focused-tab]) :id)
-        tab            (rf/sub [:browser/tabs-by-id tab-id])
-        webview-ref    (:ref tab)
-        active?        (= focused-tab-id tab-id)]
-    (rn/use-effect (fn []
-                     (if active?
-                       (webview/inject-js webview-ref js-scripts/unfreeze-website)
-                       (webview/inject-js webview-ref js-scripts/freeze-website)))
-                   [focused-tab-id])))
-
 (defn animate-with-spring
   [animation-val to-val]
   (reanimated/animate-shared-value-with-spring animation-val

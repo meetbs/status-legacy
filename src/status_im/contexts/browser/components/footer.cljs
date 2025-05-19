@@ -10,8 +10,9 @@
 (defn view
   []
   (let [tab-id   (rf/sub [:browser/focused-tab-id])
+        tab-type (rf/sub [:browser/tab-type tab-id])
         title    (rf/sub [:browser/tab-title tab-id])
-        metadata (rf/sub [:browser/tab-metadata tab-id])]
+        dapp     (rf/sub [:browser/dapp-for-tab tab-id])]
     [reanimated/view
      {:style {:width              browser.constants/browser-width
               :background-color   colors/neutral-100
@@ -35,9 +36,18 @@
                :flex               1
                :align-items        :center
                :justify-content    :center}}
-      [fast-image/fast-image
-       {:source (:logo-url metadata)
-        :style  {:width 24 :height 24 :border-radius 8}}]
+      (if (= :tab/native tab-type)
+        ;; TODO: remove `when`
+        (when (:icon dapp)
+          [rn/view
+           {:style {:background-color colors/neutral-80
+                    :padding          2
+                    :border-radius    8}}
+           [quo/icon (:icon dapp)
+            {:size 20}]])
+        [fast-image/fast-image
+         {:source (:logo-url dapp)
+          :style  {:width 24 :height 24 :border-radius 8}}])
       [quo/text
        {:size            :paragraph-1
         :number-of-lines 1

@@ -13,6 +13,10 @@
  (fn [db]
    (get db :browser/permissions)))
 
+(rf/reg-sub :browser/dapps
+ (fn [db]
+   (get db :browser/dapps)))
+
 (rf/reg-sub :browser/focused-tab-id
  (fn [db]
    (let [default (-> db :browser/tab-ids first)]
@@ -46,6 +50,10 @@
  (fn [tabs-by-id [_ tab-id]]
    (get tabs-by-id tab-id)))
 
+(defn- tab-by-id-query
+  [[_ tab-id]]
+  [(rf/subscribe [:browser/tab-by-id tab-id])])
+
 (rf/reg-sub :browser/tabs
  :<- [:browser/tab-ids]
  :<- [:browser/tabs-by-id]
@@ -54,21 +62,35 @@
         (map (partial get tabs-by-id)))))
 
 (rf/reg-sub :browser/tab-url
- (fn [[_ tab-id]]
-   [(rf/subscribe [:browser/tab-by-id tab-id])])
+ tab-by-id-query
  (fn [[tab-data]]
    (:url tab-data)))
 
-(rf/reg-sub :browser/tab-metadata
- (fn [[_ tab-id]]
-   [(rf/subscribe [:browser/tab-by-id tab-id])])
+(rf/reg-sub :browser/tab-type
+ tab-by-id-query
  (fn [[tab-data]]
-   (:metadata tab-data)))
+   (:type tab-data)))
+
+(rf/reg-sub :browser/tab-type
+ tab-by-id-query
+ (fn [[tab-data]]
+   (:type tab-data)))
+
+(rf/reg-sub :browser/dapp-for-tab
+ :<- [:browser/tabs-by-id]
+ :<- [:browser/dapps]
+ (fn [[tabs dapps] [_ tab-id]]
+   (let [dapp-id (get-in tabs [tab-id :dapp-id])
+         dapp    (get dapps dapp-id)]
+     dapp)))
+
+(defn- dapp-by-tab-id-query
+  [[_ tab-id]]
+  [(rf/subscribe [:browser/dapp-for-tab tab-id])])
 
 (rf/reg-sub :browser/tab-title
- (fn [[_ tab-id]]
-   [(rf/subscribe [:browser/tab-by-id tab-id])])
- (fn [[tab-data]]
-   (let [title (-> tab-data :metadata :page-title)
-         url   (-> tab-data :url)]
+ dapp-by-tab-id-query
+ (fn [[dapp]]
+   (let [title (-> dapp :metadata :title)
+         url   (-> dapp :origin-url)]
      (or title url))))

@@ -13,8 +13,8 @@
   []
   (when (or (seq @navigation.state/modals)
             (> (count (navigation.state/get-navigation-state)) 1))
-    (rf/dispatch [:navigate-back])
-    true))
+    (rf/dispatch [:navigate-back]))
+  true)
 
 ;; A hidden view-id-tracker view, required for e2e testing
 (defn- view-id-tracker
@@ -37,4 +37,4 @@
      [home-stack/view shared-values]
      (when config/enable-view-id-tracker?
        [view-id-tracker])
-     [bottom-tabs/view shared-values]]))
+     #_[bottom-tabs/view shared-values]]))

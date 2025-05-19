@@ -1,5 +1,6 @@
 (ns status-im.contexts.browser.components.webview-tab
-  (:require [react-native.webview :as webview]
+  (:require [react-native.safe-area :as safe-area]
+            [react-native.webview :as webview]
             [status-im.contexts.browser.js-scripts.core :as js-scripts]
             [utils.re-frame :as rf]))
 
@@ -20,6 +21,7 @@
   [{:keys [tab-id url]}]
   [webview/view
    {:ref #(rf/dispatch [:browser/set-tab-ref tab-id %])
+    :container-style {:padding-top safe-area/top}
     :source {:uri url}
     :java-script-enabled true
     :bounces false

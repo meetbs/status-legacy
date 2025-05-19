@@ -1,9 +1,9 @@
 (ns status-im.contexts.shell.home-stack.view
   (:require
-    [legacy.status-im.ui.screens.browser.stack :as browser.stack]
     [quo.context]
     [react-native.core :as rn]
     [react-native.reanimated :as reanimated]
+    [status-im.contexts.browser.view :as new-browser]
     [status-im.contexts.chat.home.view :as chat]
     [status-im.contexts.communities.home.view :as communities]
     [status-im.contexts.market.view :as market]
@@ -35,21 +35,21 @@
      :screen/chats-stack       [chat/view]
      :screen/wallet-stack      [wallet/view]
      :screen/market-stack      [market/view]
-     :screen/browser-stack     [browser.stack/browser-stack]
+     :screen/browser-stack     [new-browser/view]
      [:<>])])
 
 (defn lazy-screen
   [stack-id shared-values theme]
   (when (load-stack? stack-id)
-    [quo.context/provider {:theme theme :screen-id stack-id}
+    [quo.context/provider {:theme theme}
      [f-stack-view stack-id shared-values]]))
 
 (defn view
   [shared-values]
   (let [theme (quo.context/use-theme)]
     [rn/view {:style (style/home-stack theme)}
-     [lazy-screen :screen/communities-stack shared-values theme]
-     [lazy-screen :screen/chats-stack shared-values theme]
+     #_[lazy-screen :screen/communities-stack shared-values theme]
+     #_[lazy-screen :screen/chats-stack shared-values theme]
      [lazy-screen :screen/browser-stack shared-values theme]
-     [lazy-screen :screen/wallet-stack shared-values theme]
-     [lazy-screen :screen/market-stack shared-values theme]]))
+     #_[lazy-screen :screen/wallet-stack shared-values theme]
+     #_[lazy-screen :screen/market-stack shared-values theme]]))
