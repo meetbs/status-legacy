@@ -58,9 +58,10 @@
 
     (worklets.browser/use-scroll-tab {:animated-ref  scroll-ref
                                       :x-translation x-translation-value})
-    (make-drag-gesture
-     {:x-translation-value x-translation-value
-      :can-move-left?      can-focus-prev?
-      :can-move-right?     can-focus-next?
-      :focused-tab-idx     focused-tab-idx
-      :on-tab-change       #(rf/dispatch-sync [:browser/focus-tab-by-idx %])})))
+    {:x-translation-value x-translation-value
+     :gesture             (make-drag-gesture
+                           {:x-translation-value x-translation-value
+                            :can-move-left?      can-focus-prev?
+                            :can-move-right?     can-focus-next?
+                            :focused-tab-idx     focused-tab-idx
+                            :on-tab-change       #(rf/dispatch-sync [:browser/focus-tab-by-idx %])})}))

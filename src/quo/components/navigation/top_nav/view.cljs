@@ -128,8 +128,7 @@
    :blur? true/false
    :theme :light/:dark
    :notification :mention/:seen/:notification (TODO :mention-seen temporarily used while resolving https://github.com/status-im/status-mobile/issues/17102 )
-   :avatar-props qu2/user-avatar props
-   :avatar-on-press callback
+   :avatar-props qu2/user-avatar props :avatar-on-press callback
    :scan-on-press callback
    :activity-center-on-press callback
    :qr-code-on-press callback
