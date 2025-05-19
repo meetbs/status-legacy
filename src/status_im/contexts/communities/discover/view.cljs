@@ -1,234 +1,172 @@
 (ns status-im.contexts.communities.discover.view
   (:require
-    [oops.core :as oops]
-    [quo.context :as quo.context]
-    [quo.core :as quo]
-    [quo.foundations.colors :as colors]
-    [react-native.core :as rn]
-    [react-native.safe-area :as safe-area]
-    [reagent.core :as reagent]
-    [status-im.common.scroll-page.view :as scroll-page]
-    [status-im.config :as config]
-    [status-im.contexts.communities.actions.community-options.view :as options]
-    [status-im.contexts.communities.discover.style :as style]
-    [utils.i18n :as i18n]
-    [utils.re-frame :as rf]))
+   [oops.core :as oops]
+   [react-native.linear-gradient :as linear-gradient]
+   [quo.context :as quo.context]
+   [quo.core :as quo]
+   [quo.foundations.colors :as colors]
+   [react-native.core :as rn]
+   [react-native.reanimated :as reanimated]
+   [react-native.safe-area :as safe-area]
+   [status-im.common.events-helper :as events-helper]
+   [status-im.common.resources :as resources]
+   [status-im.contexts.communities.discover.style :as style]
+   [utils.i18n :as i18n]
+   [utils.re-frame :as rf]
+   [utils.worklets.communities :as worklets]))
 
-(defn community-list-item
-  [community-item _ _ {:keys [width view-type]}]
-  (let [item  community-item
-        cover {:uri (get-in (:images item) [:banner :uri])}]
-    (if (= view-type :card-view)
-      [quo/community-card-view-item
-       {:community (assoc item :cover cover)
-        :width     width
-        :on-press  #(rf/dispatch [:communities/navigate-to-community-overview (:id item)])}]
-      [quo/community-list
-       {:on-press      (fn []
-                         (rf/dispatch [:dismiss-keyboard])
-                         (rf/dispatch [:communities/navigate-to-community-overview (:id item)]))
-        :on-long-press #(rf/dispatch
-                         [:show-bottom-sheet
-                          {:content (fn []
-                                      [options/community-options-bottom-sheet (:id item)])}])}])))
 
-(defn screen-title
-  []
-  [rn/view {:style (style/screen-title-container safe-area/top)}
-   [quo/text
-    {:accessibility-label :communities-screen-title
-     :weight              :semi-bold
-     :size                :heading-1}
-    (i18n/label :t/discover-communities)]])
+(defn page-nav [{:keys [theme scroll-offset]}]
+  ;; TODO: rename props in this worklet to be more generic
+  (let [blur-start       (reanimated/use-shared-value 12)
+        blur-end         (reanimated/use-shared-value 24)
+        blur-nav-opacity (worklets/use-header-opacity
+                          {:scroll-amount                scroll-offset
+                           :collapse-threshold           blur-start
+                           :sheet-displacement-threshold blur-end})
+        base-start       (reanimated/use-shared-value 24)
+        base-end         (reanimated/use-shared-value 48)
+        nav-opacity      (worklets/use-header-opacity
+                          {:scroll-amount                scroll-offset
+                           :collapse-threshold           base-start
+                           :sheet-displacement-threshold base-end})
+        base-nav-opacity (worklets/use-opposite-header-opacity nav-opacity)]
+    [rn/view {:style [{:padding-top safe-area/top
+                       :height      (+ safe-area/top 56)
+                       :overflow    :hidden}
+                      {:position :absolute
+                       :top      0
+                       :left     0
+                       :right    0
+                       :z-index  1}]}
+     [reanimated/view {:style [{:position :absolute
+                                :left     0
+                                :right    0
+                                :bottom   0
+                                :opacity  0
+                                :top      0}
+                               {:opacity blur-nav-opacity}]}
+      [quo/blur
+       {:style         rn/stylesheet-absolute-fill
+        :blur-amount   20
+        :blur-type     :transparent
+        :overlay-color (colors/theme-colors colors/white-70-blur colors/neutral-95-opa-70-blur theme)
+        :blur-radius   20}]
+      [rn/view {:style {:margin-top :auto}}
+       [quo/page-nav {:type       :no-title
+                      :background :blur
+                      :on-press   events-helper/navigate-back
+                      :icon-name  :i/close}]]]
+     [rn/view {:style {:position :absolute
+                       :top      (+ safe-area/top 12)
+                       :right    20
+                       :z-index  1}}
+      [quo/button {:icon-right :i/external
+                   :type       :primary
+                   :on-press   (fn external-link-to-vote [])
+                   :size       32}
+       "Vote for communities"]]
+     [reanimated/view {:style [{:position :absolute
+                                :left     0
+                                :right    0
+                                :bottom   0
+                                :opacity  1}
+                               {:opacity base-nav-opacity}]}
+      [quo/page-nav {:type       :no-title
+                     :background (if (= theme :light) :white :neutral-95)
+                     :on-press   events-helper/navigate-back
+                     :icon-name  :i/close}]]]))
 
-(defn featured-communities-header
-  [communities-count]
+(defn list-header []
+  (let [theme (quo.context/use-theme)
+        [dismissed? set-dismissed] (rn/use-state false)]
+    [:<>
+     (when-not dismissed?
+       [rn/view {:style {:padding-top        8
+                         :padding-bottom     12
+                         :padding-horizontal 20}}
+        [quo/information-box
+         {:type     :informative
+          :closed?  false
+          :on-close #(set-dismissed true)
+          :theme    theme}
+         (i18n/label :t/vote-for-communities)]])
+     [quo/page-top {:title (i18n/label :t/discover-communities)}]]))
+
+(defn community-card [community]
+  (let [cover-uri      {:uri (-> community :images :banner :uri)}
+        open-community (rn/use-callback
+                        #(rf/dispatch
+                          [:communities/navigate-to-community-overview (:id community)]))]
+    [rn/view {:style {:padding-horizontal 20
+                      :padding-top        4
+                      :padding-bottom     12}}
+     [quo/community-card-view-item
+      {:community (assoc community
+                    :cover cover-uri
+                    :members-count (count (:members community)))
+       :on-press  open-community}]]))
+
+(defn loading-cards []
   (let [theme (quo.context/use-theme)]
-    [rn/view
-     {:style style/featured-communities-header}
-     [rn/view
-      {:style style/featured-communities-title-container}
-      [quo/text
-       {:accessibility-label :featured-communities-title
-        :weight              :semi-bold
-        :size                :paragraph-1
-        :style               {:margin-right 6}}
-       (i18n/label :t/featured)]
-      [quo/counter {:type :grey} communities-count]]
-     [quo/icon :i/info
-      {:container-style style/communities-header-container
-       :resize-mode     :center
-       :size            20
-       :color           (colors/theme-colors
-                         colors/neutral-50
-                         colors/neutral-40
-                         theme)}]]))
+    [rn/view {:style {:padding-horizontal 20
+                      :padding-top        4
+                      :row-gap            16}}
+     [quo/community-card-view-item {:loading? true}]
+     [quo/community-card-view-item {:loading? true}]
+     [quo/community-card-view-item {:loading? true}]
 
-(defn discover-communities-segments
-  [selected-tab fixed]
-  [rn/view
-   {:style (style/discover-communities-segments fixed)}
-   [quo/tabs
-    {:size           32
-     :on-change      #(reset! selected-tab %)
-     :default-active :all
-     :data           [{:id                  :all
-                       :label               (i18n/label :t/all)
-                       :accessibility-label :all-communities-tab}
-                      (when config/show-not-implemented-features?
-                        {:id                  :open
-                         :label               (i18n/label :t/open)
-                         :accessibility-label :open-communities-tab})
-                      (when config/show-not-implemented-features?
-                        {:id                  :gated
-                         :label               (i18n/label :t/gated)
-                         :accessibility-label :gated-communities-tab})]}]])
+     [rn/view {:style rn/stylesheet-absolute-fill}
+      [linear-gradient/linear-gradient
+       {:style  {:flex 1}
+        :colors [(colors/theme-colors colors/white-opa-50 colors/neutral-95-opa-50 theme)
+                 (colors/theme-colors colors/white colors/neutral-95 theme)]}]]
 
-(defn loading-community-item
-  [_ _ _ {:keys [width]}]
-  [quo/community-card-view-item
-   {:width    width
-    :loading? true}])
-
-(def loading-instances-to-show 3)
-
-(defn featured-list
-  [communities view-type]
-  (let [view-size     (reagent/atom 0)
-        set-view-size (fn [e]
-                        (reset! view-size (- (oops/oget e "nativeEvent.layout.width") 40)))
-        loaded?       (and communities (pos? (count communities)))]
-    (fn []
-      [rn/view
-       {:style     style/featured-list-container
-        :on-layout set-view-size}
-       (when-not (= @view-size 0)
-         [rn/flat-list
-          {:key-fn                            :id
-           :horizontal                        true
-           :keyboard-should-persist-taps      :always
-           :shows-horizontal-scroll-indicator false
-           :nestedScrollEnabled               true
-           :separator                         [rn/view {:width 12}]
-           :data                              (if loaded? communities (range loading-instances-to-show))
-           :render-fn                         (if loaded? community-list-item loading-community-item)
-           :render-data                       {:width     @view-size
-                                               :view-type view-type}
-           :content-container-style           style/flat-list-container}])])))
-
-(defn discover-communities-header
-  [{:keys [featured-communities-count
-           featured-communities
-           view-type
-           selected-tab]}]
-  [rn/view
-   [screen-title]
-   (when (pos? featured-communities-count)
-     [:<>
-      [featured-communities-header featured-communities-count]
-      [featured-list featured-communities view-type]
-      [quo/separator {:style {:margin-horizontal 20}}]])
-   [discover-communities-segments selected-tab false]])
-
-(defn other-communities-list
-  [{:keys [communities view-type]}]
-  [rn/view {:style style/other-communities-container}
-   (if (seq communities)
-     (map-indexed (fn [inner-index {community-id :id :as community}]
-                    (let [cover {:uri (-> community :images :banner :uri)}]
-                      [rn/view
-                       {:key   (str inner-index community-id)
-                        :style {:margin-bottom 16}}
-                       (if (= view-type :card-view)
-                         [quo/community-card-view-item
-                          {:community (assoc community
-                                             :cover         cover
-                                             :members-count (count (:members community)))
-                           :on-press  #(rf/dispatch [:communities/navigate-to-community-overview
-                                                     community-id])}]
-                         [quo/community-list
-                          {:on-press      (fn []
-                                            (rf/dispatch [:dismiss-keyboard])
-                                            (rf/dispatch [:communities/navigate-to-community-overview
-                                                          community-id]))
-                           :on-long-press #(js/alert "TODO: to be implemented")}
-                          community])]))
-                  communities)
-     [:<>
-      [rn/view {:margin-bottom 16} [quo/community-card-view-item {:loading? true}]]
-      [rn/view {:margin-bottom 16} [quo/community-card-view-item {:loading? true}]]
-      [quo/community-card-view-item {:loading? true}]])])
-
-(defn communities-lists
-  [selected-tab view-type]
-  [rn/view {:style {:flex 1}}
-   (case @selected-tab
-     :all
-     [other-communities-list
-      {:communities (rf/sub [:communities/other-contract-communities])
-       :view-type   view-type}]
-
-     :open
-     [:<>]
-
-     :gated
-     [:<>]
-
-     [quo/information-box
-      {:type :error
-       :icon :i/info}
-      (i18n/label :t/error)])])
-
-(defn render-communities
-  [{:keys [selected-tab featured-communities-count featured-communities view-type]}]
-  [rn/view
-   [discover-communities-header
-    {:selected-tab               selected-tab
-     :view-type                  view-type
-     :featured-communities-count featured-communities-count
-     :featured-communities       featured-communities}]
-   [communities-lists selected-tab view-type]])
-
-(defn render-sticky-header
-  [{:keys [selected-tab scroll-height]}]
-  (when (> @scroll-height 360)
-    [rn/view
-     {:style (style/blur-tabs-header safe-area/top)}
-     [discover-communities-segments selected-tab true]]))
-
-(defn discover-screen-content
-  []
-  (let [view-type     (reagent/atom :card-view)
-        selected-tab  (reagent/atom :all)
-        scroll-height (reagent/atom 0)]
-    (fn []
-      (let [theme                      (quo.context/use-theme)
-            featured-communities       (rf/sub [:communities/featured-contract-communities])
-            featured-communities-count (count featured-communities)]
-        [scroll-page/scroll-page
-         {:on-scroll        #(reset! scroll-height %)
-          :page-nav-props   {:background :blur}
-          :navigate-back?   :true
-          :height           (if (> @scroll-height 360)
-                              208
-                              148)
-          :background-color (colors/theme-colors colors/white colors/neutral-95 theme)
-          :sticky-header    [render-sticky-header
-                             {:selected-tab  selected-tab
-                              :scroll-height scroll-height}]}
-         [render-communities
-          {:selected-tab               selected-tab
-           :featured-communities-count featured-communities-count
-           :featured-communities       featured-communities
-           :view-type                  @view-type}]]))))
+     [rn/view {:style [{:justify-content :center
+                        :align-items     :center}
+                       rn/stylesheet-absolute-fill]}
+      [rn/view {:style {:row-gap 8}}
+       [rn/view {:style {:justify-content    :center
+                         :align-items        :center
+                         :padding-horizontal 20}}
+        [rn/image {:style  {:width  80
+                            :height 80}
+                   :source (resources/get-themed-image :no-communities theme)}]
+        [rn/view {:style {:padding-top    4
+                          :padding-bottom 12}}
+         [quo/text {:size   :paragraph-1
+                    :weight :semi-bold
+                    :style  {:text-align :center}}
+          "We’re fetching communities..."]
+         [quo/text {:style {:text-align :center}}
+          "Our communities are fully decentralised so fetching them will take a little bit longer! B̶e̶a̶r̶ cat with us!"]]]
+       [quo/status-tag
+        {:status          {:type :pending}
+         :container-style {:align-self :center}
+         :icon            :i/loading
+         :icon-color      colors/neutral-40
+         :label           "Fetching..."}]]]]))
 
 (defn view
   []
-  (let [theme (quo.context/use-theme)]
-    (rn/use-mount #(rf/dispatch [:fetch-contract-communities]))
-    [rn/view
-     {:style (style/discover-screen-container (colors/theme-colors
-                                               colors/white
-                                               colors/neutral-95
-                                               theme))}
-     [discover-screen-content]]))
+  (let [theme                   (quo.context/use-theme)
+        animated-ref            (reanimated/use-animated-ref)
+        scroll-offset           (reanimated/use-scroll-view-offset animated-ref)
+        featured-communities    (rf/sub [:communities/featured-contract-communities])
+        other-communities       (rf/sub [:communities/other-contract-communities])
+        communities-render-data (concat
+                                 featured-communities
+                                 other-communities
+                                 other-communities)]
+    ;(rn/use-mount #(rf/dispatch [:fetch-contract-communities]))
+    [rn/view {:style (style/container theme)}
+     [page-nav {:theme         theme
+                :scroll-offset scroll-offset}]
+     [reanimated/flat-list {:ref                             animated-ref
+                            :header                          [list-header]
+                            :content-container-style         {:padding-top (+ 56 safe-area/top)}
+                            :data                            communities-render-data
+                            :render-fn                       community-card
+                            :scroll-enabled                  (boolean (seq communities-render-data))
+                            :empty-component                 [loading-cards]
+                            :shows-vertical-scroll-indicator false}]]))

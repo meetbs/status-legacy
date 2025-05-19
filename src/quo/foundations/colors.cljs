@@ -92,6 +92,7 @@
 ;;95 with transparency
 (def neutral-95-opa-0 (alpha neutral-95 0))
 (def neutral-95-opa-10 (alpha neutral-95 0.1))
+(def neutral-95-opa-50 (alpha neutral-95 0.5))
 (def neutral-95-opa-60 (alpha neutral-95 0.6))
 (def neutral-95-opa-70 (alpha neutral-95 0.7))
 (def neutral-95-opa-80 (alpha neutral-95 0.8))
@@ -361,7 +362,7 @@
 (def override-color
   "(override-color color opacity suffix)
    color    hex string or keyword - (resolves from custom, network and semantic colors)
-   opacity  0-100 (optional) 
+   opacity  0-100 (optional)
    suffix   optionally override the color suffix to use when retrieving the color"
   (memoize override-color*))
 

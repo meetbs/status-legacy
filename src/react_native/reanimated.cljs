@@ -17,6 +17,7 @@
                      SlideInUp
                      SlideOutUp
                      LinearTransition
+                     useScrollViewOffset
                      useAnimatedScrollHandler
                      scrollTo
                      useAnimatedRef)]
@@ -55,6 +56,7 @@
 ;; Hooks
 (def use-shared-value useSharedValue)
 (def use-animated-style useAnimatedStyle)
+(def use-scroll-view-offset useScrollViewOffset)
 (def use-animated-scroll-handler useAnimatedScrollHandler)
 (def use-animated-ref useAnimatedRef)
 ;; Animations

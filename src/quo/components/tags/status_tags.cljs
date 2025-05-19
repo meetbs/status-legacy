@@ -29,6 +29,7 @@
              border-color
              background-color
              icon
+             icon-color
              text-color
              label
              accessibility-label
@@ -37,15 +38,14 @@
       [rn/view
        {:accessible          true
         :accessibility-label accessibility-label
-        :style               (merge
-                              (assoc (if (= size :small)
+        :style               [(assoc (if (= size :small)
                                        small-container-style
                                        large-container-style)
-                                     :align-self       :flex-start
-                                     :border-width     1
-                                     :border-color     border-color
-                                     :background-color background-color)
-                              container-style)}
+                                :align-self :flex-start
+                                :border-width 1
+                                :border-color border-color
+                                :background-color background-color)
+                              container-style]}
        [rn/view
         {:flex-direction :row
          :align-items    :center
@@ -56,8 +56,9 @@
          (when icon
            [icon/icon
             icon
-            {:no-color true
-             :size     (if (= size :large) 20 12)}])]
+            (cond-> {:size (if (= size :large) 20 12)}
+              icon-color       (assoc :color icon-color)
+              (not icon-color) (assoc :no-color true))])]
         [text/text
          {:size   paragraph-size
           :weight :medium
@@ -91,16 +92,18 @@
     :text-color          (colors/theme-colors colors/danger-50 colors/danger-60 theme)}])
 
 (defn- pending
-  [size theme label blur? no-icon? container-style]
+  [size theme label blur? no-icon? container-style icon icon-color]
   [base-tag
    {:accessibility-label :status-tag-pending
     :container-style     container-style
     :size                size
     :label               label
-    :icon                (when-not no-icon?
-                           (if blur?
-                             :i/pending-dark-blur
-                             (if (= theme :light) :i/pending-light :i/pending-dark)))
+    :icon                (or icon
+                             (when-not no-icon?
+                               (if blur?
+                                 :i/pending-dark-blur
+                                 (if (= theme :light) :i/pending-light :i/pending-dark))))
+    :icon-color          icon-color
     :background-color    (if blur?
                            colors/white-opa-5
                            (colors/theme-colors colors/neutral-10 colors/neutral-80-opa-40 theme))
@@ -113,7 +116,7 @@
                            (colors/theme-colors colors/neutral-50 colors/neutral-40 theme))}])
 
 (defn status-tag
-  [{:keys [status size label blur? no-icon? container-style]}]
+  [{:keys [status size label blur? no-icon? icon container-style icon-color]}]
   (when status
     (let [theme (quo.context/use-theme)]
       (when-let [status-component (case (:type status)
@@ -127,4 +130,6 @@
          label
          blur?
          no-icon?
-         container-style]))))
+         container-style
+         icon
+         icon-color]))))

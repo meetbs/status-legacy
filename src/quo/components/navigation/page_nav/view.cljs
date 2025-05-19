@@ -65,7 +65,7 @@
   (let [{:keys [label icon-name]} button-props]
     [button/button
      (assoc button-props
-            :type       (button-type background)
+            :type       (or (:type button-props) (button-type background))
             :icon-only? (boolean icon-name)
             :size       32
             :accessible true

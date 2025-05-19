@@ -83,10 +83,10 @@
 
 (rf/reg-event-fx :fetched-contract-communities handle-contract-communities)
 
-(rf/defn fetch-contract-communities
-  {:events [:fetch-contract-communities]}
-  [_]
-  {:json-rpc/call [{:method     "wakuext_curatedCommunities"
-                    :params     []
-                    :on-success #(rf/dispatch [:fetched-contract-communities %])
-                    :on-error   #(log/error "failed to fetch contract communities" %)}]})
+(rf/reg-event-fx
+ :fetch-contract-communities
+ (fn []
+   {:json-rpc/call [{:method     "wakuext_curatedCommunities"
+                     :params     []
+                     :on-success #(rf/dispatch [:fetched-contract-communities %])
+                     :on-error   #(log/error "failed to fetch contract communities" %)}]}))

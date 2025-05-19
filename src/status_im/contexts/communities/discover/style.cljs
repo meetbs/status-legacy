@@ -1,6 +1,7 @@
 (ns status-im.contexts.communities.discover.style
   (:require
-    [status-im.contexts.shell.constants :as shell.constants]))
+   [quo.foundations.colors :as colors]
+   [status-im.contexts.shell.constants :as shell.constants]))
 
 (def header-height 56)
 
@@ -74,3 +75,10 @@
    :justify-content    :center
    :flex               1
    :background-color   :transparent})
+
+;;
+
+(defn container
+  [theme]
+  {:flex             1
+   :background-color (colors/theme-colors colors/white colors/neutral-95 theme)})
