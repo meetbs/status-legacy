@@ -19,7 +19,7 @@
 
 (defn get-tab-id-by-index
   [db idx]
-  (-> db get-tab-ids (nth idx)))
+  (-> db get-tab-ids (nth idx 0)))
 
 (defn get-tab
   [db tab-id]

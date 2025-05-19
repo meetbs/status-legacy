@@ -48,8 +48,9 @@
          [:dispatch [:browser/add-tab "communities.status" :tab/native]]]}))
 
 (rf/reg-event-fx :browser/init
- (fn [_]
-   {:fx [[:dispatch [:browser/init-native-dapps]]
+ (fn [{:keys [db]}]
+   {:db (assoc db :browser/mode :browser-mode/browser)
+    :fx [[:dispatch [:browser/init-native-dapps]]
          [:dispatch [:browser/init-tabs]]
          [:dispatch [:browser.rpc/get-permissions]]]}))
 
@@ -59,8 +60,7 @@
             (assoc :browser/tabs-by-id {}
                    :browser/tab-ids    []))
     :fx [[:dispatch [:browser/add-tab "https://pancakeswap.finance/swap" :tab/web]]
-         [:dispatch [:browser/add-tab "https://app.uniswap.org" :tab/web]]
-         [:dispatch [:browser/focus-tab-by-idx 0]]]}))
+         [:dispatch [:browser/add-tab "https://app.uniswap.org" :tab/web]]]}))
 
 (rf/reg-event-fx :browser/on-message
  (fn [{:keys [_]} [tab-id js-event]]
@@ -90,3 +90,11 @@
    (when-not (contains? (:browser/dapps db) dapp-id)
      ;;TODO: persist dapps
      {:db (assoc-in db [:browser/dapps dapp-id] dapp-metadata)})))
+
+(rf/reg-event-fx :browser/show-tabs
+ (fn [{:keys [db]}]
+   {:db (assoc db :browser/mode :browser-mode/tabs)}))
+
+(rf/reg-event-fx :browser/show-browser
+ (fn [{:keys [db]}]
+   {:db (assoc db :browser/mode :browser-mode/browser)}))

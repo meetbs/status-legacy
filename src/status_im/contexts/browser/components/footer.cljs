@@ -7,6 +7,7 @@
             [status-im.contexts.browser.constants :as browser.constants]
             [status-im.contexts.profile.utils :as profile.utils]
             [utils.re-frame :as rf]))
+
 (def icon-size 32)
 
 (defn dapp-bar
@@ -84,15 +85,31 @@
               :size                :small}
              avatar-props)]]))
 
+(defn on-tabs-press
+  [browser-mode]
+  (condp = browser-mode
+    :browser-mode/browser (rf/dispatch [:browser/show-tabs])
+    :browser-mode/tabs    (rf/dispatch [:browser/show-browser])
+    nil))
+
+(defn tabs-btn-icon
+  [browser-mode]
+  (condp = browser-mode
+    :browser-mode/tabs    :i/browser
+    :browser-mode/browser :i/tabs
+    :i/tabs))
+
 (defn tabs-btn
   []
-  [rn/pressable
-   {:style    {:flex            1
-               :align-items     :center
-               :justify-content :center}
-    :on-press identity}
-   [rn/view {:style {:transform [{:scale 1.2}]}}
-    [quo/icon :i/tabs {:size 20 :color colors/white}]]])
+  (let [tab-id       (rf/sub [:browser/focused-tab-id])
+        browser-mode (rf/sub [:browser/mode tab-id])]
+    [rn/pressable
+     {:style    {:flex            1
+                 :align-items     :center
+                 :justify-content :center}
+      :on-press #(on-tabs-press browser-mode)}
+     [rn/view {:style {:transform [{:scale 1.2}]}}
+      [quo/icon (tabs-btn-icon browser-mode) {:size 20 :color colors/white}]]]))
 
 (defn view
   []
@@ -103,7 +120,7 @@
             :justify-content    :space-between
             :flex-direction     :row
             :padding-horizontal 20
-            :height             80}}
+            :height             browser.constants/footer-height}}
    [rn/view
     {:style {:align-items     :center
              :justify-content :center

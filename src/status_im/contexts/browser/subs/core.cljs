@@ -17,6 +17,10 @@
  (fn [db]
    (get db :browser/dapps)))
 
+(rf/reg-sub :browser/mode
+ (fn [db]
+   (get db :browser/mode)))
+
 (rf/reg-sub :browser/focused-tab-id
  (fn [db]
    (let [default (-> db :browser/tab-ids first)]
@@ -32,7 +36,8 @@
  :<- [:browser/focused-tab-id]
  :<- [:browser/tab-ids]
  (fn [[focused-id tab-ids]]
-   (.indexOf tab-ids focused-id)))
+   (let [idx (.indexOf tab-ids focused-id)]
+     (when (not= -1 idx) idx))))
 
 (rf/reg-sub :browser/can-focus-next?
  :<- [:browser/focused-tab-idx]
