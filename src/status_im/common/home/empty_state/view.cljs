@@ -7,11 +7,17 @@
 
 (defn view
   [{:keys [selected-tab tab->content]}]
-  (let [{:keys [image title description]} (tab->content selected-tab)
-        customization-color               (rf/sub [:profile/customization-color])]
+  (let [{:keys [image title description action-text
+                on-action-press]} (tab->content selected-tab)
+        customization-color       (rf/sub [:profile/customization-color])]
     [rn/view {:style (style/empty-state-container)}
      [quo/empty-state
       {:customization-color customization-color
        :image               image
        :title               title
-       :description         description}]]))
+       :description         description}]
+     (when action-text
+       [quo/button {:type     :primary
+                    :on-press on-action-press
+                    :size     24}
+        action-text])]))

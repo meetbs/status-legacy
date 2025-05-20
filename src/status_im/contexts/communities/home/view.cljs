@@ -96,13 +96,16 @@
 (defn empty-state-content
   [theme]
   {:joined
-   {:title       (i18n/label :t/no-communities)
-    :description [:<>
-                  [rn/text {:style {:text-decoration-line :line-through}}
-                   (i18n/label :t/no-communities-description-strikethrough)]
-                  " "
-                  (i18n/label :t/no-communities-description)]
-    :image       (resources/get-themed-image :no-communities theme)}
+   {:title           (i18n/label :t/no-communities)
+    :description     [:<>
+                      [rn/text {:style {:text-decoration-line :line-through}}
+                       (i18n/label :t/no-communities-description-strikethrough)]
+                      " "
+                      (i18n/label :t/no-communities-description)]
+    :image           (resources/get-themed-image :no-communities theme)
+    :action-text     (i18n/label :t/discover-communities)
+    :on-action-press (fn []
+                       (rf/dispatch [:navigate-to :screen/discover-communities]))}
    :pending
    {:title       (i18n/label :t/no-pending-communities)
     :description (i18n/label :t/no-pending-communities-description)
