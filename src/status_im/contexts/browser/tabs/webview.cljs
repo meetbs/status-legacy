@@ -1,4 +1,4 @@
-(ns status-im.contexts.browser.components.webview-tab
+(ns status-im.contexts.browser.tabs.webview
   (:require [react-native.webview :as webview]
             [status-im.contexts.browser.js-scripts.core :as js-scripts]
             [utils.re-frame :as rf]))

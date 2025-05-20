@@ -3,6 +3,7 @@
             [react-native.core :as rn]
             [react-native.gesture :as gesture]
             [react-native.reanimated :as reanimated]
+            [react-native.view-shot :as view-shot]
             [status-im.contexts.browser.core :as browser]
             [utils.re-frame :as rf]
             [utils.worklets.browser :as worklets.browser]))
@@ -77,3 +78,21 @@
                                                    (js/setTimeout #(rf/dispatch-sync
                                                                     [:browser/focus-tab-by-idx tab-idx])
                                                                   200))})}))
+
+(defn use-screenshot-tab
+  [tab-id]
+  (let [ref        (rn/use-ref)
+        capture    (fn []
+                     (println "capture" tab-id)
+                     (some-> (.-current ^js ref)
+                             (view-shot/capture)
+                             (.then #(rf/dispatch [:browser/add-tab-preview tab-id %]))
+                             (.catch #(println :capture-error %))))
+        options    {:fileName (str "tab-screenshot-" tab-id)
+                    :format   :jpg
+                    :quality  0.9}
+        screenshot (rf/sub [:browser/tab-preview tab-id])]
+    {:capture    capture
+     :options    options
+     :ref        ref
+     :screenshot screenshot}))
