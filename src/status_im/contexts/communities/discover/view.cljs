@@ -17,20 +17,18 @@
 
 
 (defn page-nav [{:keys [theme scroll-offset]}]
-  ;; TODO: rename props in this worklet to be more generic
-  (let [blur-start       (reanimated/use-shared-value 12)
+  (let [blur-start       (reanimated/use-shared-value 8)
         blur-end         (reanimated/use-shared-value 24)
-        blur-nav-opacity (worklets/use-header-opacity
-                          {:scroll-amount                scroll-offset
-                           :collapse-threshold           blur-start
-                           :sheet-displacement-threshold blur-end})
+        blur-nav-opacity (worklets/interpolate-value
+                          {:shared-value scroll-offset
+                           :input-range  [blur-start blur-end]
+                           :output-range [0 1]})
         base-start       (reanimated/use-shared-value 24)
         base-end         (reanimated/use-shared-value 48)
-        nav-opacity      (worklets/use-header-opacity
-                          {:scroll-amount                scroll-offset
-                           :collapse-threshold           base-start
-                           :sheet-displacement-threshold base-end})
-        base-nav-opacity (worklets/use-opposite-header-opacity nav-opacity)]
+        base-nav-opacity (worklets/interpolate-value
+                          {:shared-value scroll-offset
+                           :input-range  [base-start base-end]
+                           :output-range [1 0]})]
     [rn/view {:style [{:padding-top safe-area/top
                        :height      (+ safe-area/top 56)
                        :overflow    :hidden}
@@ -154,11 +152,8 @@
         scroll-offset           (reanimated/use-scroll-view-offset animated-ref)
         featured-communities    (rf/sub [:communities/featured-contract-communities])
         other-communities       (rf/sub [:communities/other-contract-communities])
-        communities-render-data (concat
-                                 featured-communities
-                                 other-communities
-                                 other-communities)]
-    ;(rn/use-mount #(rf/dispatch [:fetch-contract-communities]))
+        communities-render-data (concat featured-communities other-communities)]
+    (rn/use-mount #(rf/dispatch [:fetch-contract-communities]))
     [rn/view {:style (style/container theme)}
      [page-nav {:theme         theme
                 :scroll-offset scroll-offset}]

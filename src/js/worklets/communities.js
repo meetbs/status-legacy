@@ -219,15 +219,15 @@ export function useScrollTo({ animatedRef, scrollAmount, expandHeaderLimit }) {
   });
 }
 
-export function useHeaderOpacity({ scrollAmount, collapseThreshold, sheetDisplacementThreshold }) {
+export function interpolateValue({sharedValue, inputRange: [inputStart, inputEnd], outputRange: [outputStart, outputEnd]}) {
   return useDerivedValue(() => {
     return interpolate(
-      scrollAmount.value,
-      [collapseThreshold.value, sheetDisplacementThreshold.value],
-      [0, 1],
-      'clamp',
+        sharedValue.value,
+        [inputStart.value, inputEnd.value],
+        [outputStart, outputEnd],
+        'clamp',
     );
-  });
+  })
 }
 
 export function useOppositeHeaderOpacity(headerOpacity) {

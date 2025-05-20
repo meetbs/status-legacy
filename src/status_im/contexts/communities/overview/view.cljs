@@ -319,10 +319,10 @@
 (defn- header
   [{:keys [community-id scroll-amount collapse-threshold sheet-displacement-threshold
            expand-header-limit]}]
-  (let [header-opacity          (worklets/use-header-opacity
-                                 {:scroll-amount                scroll-amount
-                                  :collapse-threshold           collapse-threshold
-                                  :sheet-displacement-threshold sheet-displacement-threshold})
+  (let [header-opacity          (worklets/interpolate-value
+                                 {:shared-value scroll-amount
+                                  :input-range  [collapse-threshold sheet-displacement-threshold]
+                                  :output-range [0 1]})
         opposite-header-opacity (worklets/use-opposite-header-opacity header-opacity)
         nav-content-opacity     (worklets/use-nav-content-opacity
                                  {:scroll-amount                   scroll-amount

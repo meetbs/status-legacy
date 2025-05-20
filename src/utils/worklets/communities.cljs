@@ -7,7 +7,12 @@
 (defn- transform-args
   [f]
   (fn [& args]
-    (apply f (map utils/kebab-case-map->camelCase-obj args))))
+    (apply f (map (fn [param]
+                    (cond
+                      (map? param) (utils/kebab-case-map->camelCase-obj param)
+                      (vector? param) (to-array param)
+                      :else param))
+                  args))))
 
 (defn- worklet-wrapper
   [worklet-name]
@@ -29,7 +34,7 @@
 (def use-info-styles (worklet-wrapper "useInfoStyles"))
 (def use-channels-styles (worklet-wrapper "useChannelsStyles"))
 (def use-scroll-to (worklet-wrapper "useScrollTo"))
-(def use-header-opacity (worklet-wrapper "useHeaderOpacity"))
+(def interpolate-value (worklet-wrapper "interpolateValue"))
 (def use-opposite-header-opacity (worklet-wrapper "useOppositeHeaderOpacity"))
 (def use-nav-content-opacity (worklet-wrapper "useNavContentOpacity"))
 
