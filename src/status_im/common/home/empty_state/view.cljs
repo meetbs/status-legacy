@@ -17,7 +17,9 @@
        :title               title
        :description         description}]
      (when action-text
-       [quo/button {:type     :primary
-                    :on-press on-action-press
-                    :size     24}
+       [quo/button
+        {:type                :primary
+         :on-press            on-action-press
+         :customization-color customization-color
+         :size                24}
         action-text])]))
