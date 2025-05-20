@@ -41,10 +41,10 @@
         :style               [(assoc (if (= size :small)
                                        small-container-style
                                        large-container-style)
-                                :align-self :flex-start
-                                :border-width 1
-                                :border-color border-color
-                                :background-color background-color)
+                                     :align-self       :flex-start
+                                     :border-width     1
+                                     :border-color     border-color
+                                     :background-color background-color)
                               container-style]}
        [rn/view
         {:flex-direction :row

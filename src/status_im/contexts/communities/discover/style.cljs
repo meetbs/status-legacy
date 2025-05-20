@@ -1,8 +1,8 @@
 (ns status-im.contexts.communities.discover.style
   (:require
-   [quo.foundations.colors :as colors]
-   [react-native.core :as rn]
-   [react-native.safe-area :as safe-area]))
+    [quo.foundations.colors :as colors]
+    [react-native.core :as rn]
+    [react-native.safe-area :as safe-area]))
 
 (def header-height 56)
 
@@ -22,12 +22,14 @@
    :padding-top safe-area/top
    :height      (+ safe-area/top header-height)})
 
-(defn page-nav-blur-container [opacity]
+(defn page-nav-blur-container
+  [opacity]
   [rn/stylesheet-absolute-fill
    {:opacity 0}
    {:opacity opacity}])
 
-(defn page-nav-blur-color [theme]
+(defn page-nav-blur-color
+  [theme]
   (colors/theme-colors colors/white-70-blur colors/neutral-95-opa-70-blur theme))
 
 (def page-nav-blur
@@ -82,7 +84,8 @@
    :padding-horizontal 20})
 
 (def community-listing-content
-  {:padding-top (+ 56 safe-area/top)})
+  {:padding-top    (+ 56 safe-area/top)
+   :padding-bottom 20})
 
 (def community-card
   {:padding-horizontal 20

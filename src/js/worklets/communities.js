@@ -219,15 +219,14 @@ export function useScrollTo({ animatedRef, scrollAmount, expandHeaderLimit }) {
   });
 }
 
-export function interpolateValue({sharedValue, inputRange: [inputStart, inputEnd], outputRange: [outputStart, outputEnd]}) {
+export function interpolateValue({
+  sharedValue,
+  inputRange: [inputStart, inputEnd],
+  outputRange: [outputStart, outputEnd],
+}) {
   return useDerivedValue(() => {
-    return interpolate(
-        sharedValue.value,
-        [inputStart.value, inputEnd.value],
-        [outputStart, outputEnd],
-        'clamp',
-    );
-  })
+    return interpolate(sharedValue.value, [inputStart.value, inputEnd.value], [outputStart, outputEnd], 'clamp');
+  });
 }
 
 export function useOppositeHeaderOpacity(headerOpacity) {

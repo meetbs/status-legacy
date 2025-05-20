@@ -7,12 +7,13 @@
 (defn- transform-args
   [f]
   (fn [& args]
-    (apply f (map (fn [param]
-                    (cond
-                      (map? param) (utils/kebab-case-map->camelCase-obj param)
-                      (vector? param) (to-array param)
-                      :else param))
-                  args))))
+    (apply f
+           (map (fn [param]
+                  (cond
+                    (map? param)    (utils/kebab-case-map->camelCase-obj param)
+                    (vector? param) (to-array param)
+                    :else           param))
+                args))))
 
 (defn- worklet-wrapper
   [worklet-name]
