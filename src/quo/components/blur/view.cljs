@@ -16,7 +16,4 @@
                                       (colors/theme-colors colors/white colors/neutral-80 theme))}]}
       child])))
 
-(def view
-  blur/view
-  ;(if platform/ios? blur/view view-android)
-  )
+(def view (if platform/ios? blur/view view-android))

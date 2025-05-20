@@ -2,8 +2,7 @@
   (:require
    [quo.foundations.colors :as colors]
    [react-native.core :as rn]
-   [react-native.safe-area :as safe-area]
-   [status-im.contexts.shell.constants :as shell.constants]))
+   [react-native.safe-area :as safe-area]))
 
 (def header-height 56)
 

@@ -39,7 +39,7 @@
                 :type       :primary
                 :on-press   (fn external-link-to-vote [])
                 :size       32}
-    "Vote for communities"]])
+    (i18n/label :t/vote-for-communities-action)]])
 
 (defn- base-page-nav [{:keys [scroll-offset theme]}]
   (let [base-start       (reanimated/use-shared-value 24)
@@ -97,15 +97,15 @@
      [quo/text {:size   :paragraph-1
                 :weight :semi-bold
                 :style  style/fetching-text}
-      "We’re fetching communities..."]
+      (i18n/label :t/fetching-communities-title)]
      [quo/text {:style style/fetching-text}
-      "Our communities are fully decentralised so fetching them will take a little bit longer! B̶e̶a̶r̶ cat with us!"]]]
+      (i18n/label :t/fetching-communities-description)]]]
    [quo/status-tag
     {:status          {:type :pending}
      :container-style style/fetching-tag
      :icon            :i/loading
      :icon-color      colors/neutral-40
-     :label           "Fetching..."}]])
+     :label           (i18n/label :t/fetching)}]])
 
 (defn- loading-cards []
   (let [theme (quo.context/use-theme)]
