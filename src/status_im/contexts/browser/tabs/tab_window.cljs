@@ -2,7 +2,6 @@
   (:require [quo.context :as quo.context]
             [quo.foundations.colors :as colors]
             [react-native.core :as rn]
-            [react-native.fast-image :as fast-image]
             [react-native.freeze :as freeze]
             [react-native.reanimated :as reanimated]
             [react-native.safe-area :as safe-area]
@@ -44,44 +43,52 @@
           children)))
 
 (defn freeze-placeholder
-  [{:keys [url]}]
-  [rn/view
-   {:style
-    {:width         browser.constants/browser-width
-     :height        browser.constants/browser-height
-     :border-radius 20}}
-   [fast-image/fast-image
-    {:source url
-     :style  {:flex 1}}]])
+  [tab-id]
+  (let [screenshot-url (rf/sub [:browser/tab-screenshot tab-id])]
+    [rn/view
+     {:style
+      {:width         browser.constants/browser-width
+       :height        browser.constants/browser-height
+       :border-radius 20}}
+     [rn/image
+      {:source screenshot-url
+       :style  {:flex 1}}]]))
 
 (defn view
   [tab-id idx x-translation-value]
-  (let [url                                      (rf/sub [:browser/tab-url tab-id])
-        tab-type                                 (rf/sub [:browser/tab-type tab-id])
-        focused-tab-idx                          (rf/sub [:browser/focused-tab-idx])
+  (let [url                           (rf/sub [:browser/tab-url tab-id])
+        tab-type                      (rf/sub [:browser/tab-type tab-id])
+        focused-tab-idx               (rf/sub [:browser/focused-tab-idx])
         ;;freeze-tab?                              (browser/freeze-tab? idx focused-tab-idx)
-        freeze-tab?                              (not= idx focused-tab-idx)
-        {:keys [ref options capture screenshot]} (hooks/use-screenshot-tab tab-id)
-        screenshot-interval                      (rn/use-ref-atom nil)
-        [freeze? set-freeze]                     (rn/use-state freeze-tab?)
-        placeholder-opacity-value                (reanimated/use-shared-value (if freeze-tab? 1 0))]
-    (rn/use-effect (fn []
-                     (if freeze-tab?
-                       (when @screenshot-interval
-                         (js/clearInterval @screenshot-interval))
-                       (let [interval-id (js/setInterval capture 4000)]
-                         (js/setTimeout capture 800)
-                         (reset! screenshot-interval interval-id))))
-                   [freeze-tab?])
-    (rn/use-unmount (fn [] (js/clearInterval @screenshot-interval)))
+        unfocused?                    (not= idx focused-tab-idx)
+        {:keys [ref options capture]} (hooks/use-screenshot-tab tab-id)
+        screenshot-interval           (rn/use-ref-atom nil)
+        [freeze? set-freeze]          (rn/use-state unfocused?)
+        placeholder-opacity-value     (reanimated/use-shared-value (if unfocused? 1 0))]
+
     (rn/use-effect (fn []
                      (reanimated/animate-shared-value-with-delay placeholder-opacity-value
-                                                                 (if freeze-tab? 1 0)
-                                                                 400
+                                                                 (if unfocused? 1 0)
+                                                                 200
                                                                  :easing2
-                                                                 400)
-                     (js/setTimeout #(set-freeze freeze-tab?) 800))
-                   [freeze-tab?])
+                                                                 200)
+                     (js/setTimeout (fn [] (set-freeze unfocused?)) 400))
+                   [unfocused?])
+
+    (rn/use-effect (fn []
+                     (when-not freeze?
+                       (capture)))
+                   [freeze?])
+
+    ;; (rn/use-unmount (fn [] (js/clearInterval @screenshot-interval)))
+    ;; (rn/use-effect (fn []
+    ;;                  (if freeze?
+    ;;                    (when @screenshot-interval
+    ;;                      (js/clearInterval @screenshot-interval))
+    ;;                    (let [interval-id (js/setInterval capture 5000)]
+    ;;                      (capture)
+    ;;                      (reset! screenshot-interval interval-id))))
+    ;;                [freeze?])
     [view-shot/view
      {:ref     ref
       :style   {:flex 1}
@@ -90,9 +97,9 @@
       {:idx                 idx
        :x-translation-value x-translation-value}
       [freeze/view
-       {:freeze      freeze-tab?
+       {:freeze      unfocused?
         :placeholder (reagent/as-element
-                      [freeze-placeholder {:url screenshot :opacity-value placeholder-opacity-value}])}
+                      [freeze-placeholder tab-id])}
        (if (= :tab/native tab-type)
          [rn/view
           {:style {:margin-top (- 10 safe-area/top)
@@ -107,4 +114,4 @@
          {:pointer-events :none
           :style          [{:opacity placeholder-opacity-value}
                            {:position :absolute :left 0 :right 0 :bottom 0 :top 0}]}
-         [freeze-placeholder {:url screenshot}]])]]))
+         [freeze-placeholder tab-id]])]]))

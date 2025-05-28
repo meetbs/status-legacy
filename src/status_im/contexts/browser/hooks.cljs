@@ -81,18 +81,11 @@
 
 (defn use-screenshot-tab
   [tab-id]
-  (let [ref        (rn/use-ref)
-        capture    (fn []
-                     (println "capture" tab-id)
-                     (some-> (.-current ^js ref)
-                             (view-shot/capture)
-                             (.then #(rf/dispatch [:browser/add-tab-preview tab-id %]))
-                             (.catch #(println :capture-error %))))
-        options    {:fileName (str "tab-screenshot-" tab-id)
-                    :format   :jpg
-                    :quality  0.9}
-        screenshot (rf/sub [:browser/tab-preview tab-id])]
-    {:capture    capture
-     :options    options
-     :ref        ref
-     :screenshot screenshot}))
+  (let [options {:fileName (str "tab-screenshot-" tab-id)
+                 :format   :jpg
+                 :quality  0.9}]
+    {:options options
+     :capture (fn []
+                (rf/dispatch [:browser.screenshots/capture tab-id]))
+     :ref     (fn [ref]
+                (rf/dispatch [:browser.screenshots/add-ref tab-id ref]))}))

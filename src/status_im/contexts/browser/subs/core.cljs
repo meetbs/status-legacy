@@ -100,11 +100,11 @@
          url   (-> dapp :origin-url)]
      (or title url))))
 
-(rf/reg-sub :browser/tab-previews
+(rf/reg-sub :browser/screenshots
  (fn [db]
-   (get db :browser/tab-previews)))
+   (get db :browser/screenshots)))
 
-(rf/reg-sub :browser/tab-preview
- :<- [:browser/tab-previews]
- (fn [tab-previews [_ tab-id]]
-   (get tab-previews tab-id)))
+(rf/reg-sub :browser/tab-screenshot
+ :<- [:browser/screenshots]
+ (fn [screenshots [_ tab-id]]
+   (get-in screenshots [tab-id :url])))

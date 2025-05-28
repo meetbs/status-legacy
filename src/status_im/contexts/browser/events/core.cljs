@@ -4,6 +4,7 @@
             [status-im.contexts.browser.db :as browser.db]
             status-im.contexts.browser.events.effects
             status-im.contexts.browser.events.rpc
+            status-im.contexts.browser.events.screenshots
             [status-im.contexts.browser.messages :as messages]
             [status-im.contexts.browser.native-dapps :as native-dapps]))
 
@@ -98,7 +99,3 @@
 (rf/reg-event-fx :browser/show-browser
  (fn [{:keys [db]}]
    {:db (assoc db :browser/mode :browser-mode/browser)}))
-
-(rf/reg-event-fx :browser/add-tab-preview
- (fn [{:keys [db]} [tab-id url]]
-   {:db (assoc-in db [:browser/tab-previews tab-id] url)}))

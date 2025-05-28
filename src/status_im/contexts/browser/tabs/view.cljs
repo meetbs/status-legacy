@@ -13,10 +13,10 @@
        (if show?
          (do (reanimated/animate-shared-value-with-timing opacity-value 1 200 :easing2)
              (reanimated/animate-shared-value-with-timing scale-value 1 200 :easing2))
-         (do (reanimated/animate-shared-value-with-timing opacity-value 0 200 :easing2)
-             (reanimated/animate-shared-value-with-timing scale-value 0.8 200 :easing2))))
+         (do (reanimated/animate-shared-value-with-timing opacity-value 0 600 :easing2)
+             (reanimated/animate-shared-value-with-timing scale-value 0.6 200 :easing2))))
      [show?])
-    {:opacity          opacity-value
+    {:opacity          (reanimated/interpolate scale-value [0.6 0.8 1] [0 0.7 1])
      :transform-origin :top
      :transform        [{:scale scale-value}]}))
 

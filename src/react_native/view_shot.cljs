@@ -9,3 +9,7 @@
   (some-> ^js ref
           (.capture)))
 
+(defn release-capture
+  [^js ref uri]
+  (some-> ^js ref
+          (.releaseCapture uri)))

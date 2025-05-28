@@ -1,7 +1,6 @@
 (ns status-im.contexts.browser.tabs.tabs-preview
   (:require [quo.foundations.colors :as colors]
             [react-native.core :as rn]
-            [react-native.fast-image :as fast-image]
             [react-native.reanimated :as reanimated]
             [react-native.safe-area :as safe-area]
             [status-im.contexts.browser.components.dapp-icon :as dapp-icon]
@@ -21,7 +20,7 @@
 (defn tab-preview
   [tab-id]
   (let [dapp        (rf/sub [:browser/dapp-for-tab tab-id])
-        preview-url (rf/sub [:browser/tab-preview tab-id])]
+        preview-url (rf/sub [:browser/tab-screenshot tab-id])]
     [rn/pressable
      {:on-press #(on-press-preview tab-id)
       :style    {:align-items      :center
@@ -30,8 +29,8 @@
                  :border-radius    12
                  :width            preview-width
                  :height           preview-height}}
-     [fast-image/fast-image
-      {:source      preview-url
+     [rn/image
+      {:source      {:uri preview-url}
        :resize-mode :cover
        :style       {:border-radius 12
                      :width         preview-width
